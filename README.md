@@ -1,8 +1,8 @@
-# Webterminal (alpha)
+# Webterminal 1.0.0
 
-Webterminal est un POC qui fournit un terminal Ubuntu persistant dans le
-navigateur. L’interface utilise xterm.js et WebSocket ; le terminal et sa
-session Bash tournent dans un conteneur Docker.
+Webterminal fournit un terminal Ubuntu persistant dans le navigateur.
+L’interface utilise xterm.js et WebSocket ; le terminal et sa session Bash
+tournent dans un conteneur Docker.
 
 ## Fonctionnalités
 
@@ -81,3 +81,7 @@ Windows, macOS ou Linux distant.
 - Express et `ws` pour le serveur HTTP et WebSocket.
 - Dockerode pour gérer les conteneurs Ubuntu.
 - xterm.js et son module fit pour l’émulation du terminal dans le navigateur.
+
+## Licence
+
+Ce projet est distribué sous licence [MIT](./LICENSE).
