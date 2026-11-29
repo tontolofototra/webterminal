@@ -1,0 +1,17 @@
+{
+  "name": "webterminal-poc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^5.5.0",
+    "dockerode": "^4.0.7",
+    "express": "^5.1.0",
+    "multer": "^2.5.0",
+    "tar-fs": "^3.1.1",
+    "ws": "^8.18.3"
+  }
+}

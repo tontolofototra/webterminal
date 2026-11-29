@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090d14">
+    <title>Webterminal — Ubuntu</title>
+    <link rel="stylesheet" href="/vendor/xterm/css/xterm.css">
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #090d14;
+        color: #eef2f8;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        --muted: #8c98aa;
+        --line: rgba(165, 181, 204, .13);
+      }
+
+      * { box-sizing: border-box; }
+      body { min-width: 320px; min-height: 100vh; margin: 0; overflow: hidden; }
+      button, input { font: inherit; }
+      .topbar {
+        position: fixed;
+        z-index: 5;
+        inset: 0 0 auto;
+        height: 76px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 0 clamp(16px, 4vw, 52px);
+        border-bottom: 1px solid var(--line);
+        background: rgba(11, 16, 25, .92);
+        backdrop-filter: blur(18px);
+      }
+      .brand { display: flex; align-items: center; gap: 13px; min-width: 190px; }
+      .brand-mark {
+        display: grid;
+        width: 40px;
+        height: 40px;
+        place-items: center;
+        border: 1px solid rgba(126, 231, 173, .25);
+        border-radius: 13px;
+        background: linear-gradient(145deg, rgba(91, 214, 147, .18), rgba(91, 214, 147, .04));
+        color: #86efac;
+        font: 700 16px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .brand-name { font-size: 15px; font-weight: 680; letter-spacing: -.025em; }
+      .brand-caption { margin-top: 3px; color: var(--muted); font-size: 11px; }
+      .controls { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+      .session-field {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        height: 42px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: #111925;
+        color: var(--muted);
+      }
+      .session-field svg { width: 15px; height: 15px; flex: none; }
+      #key {
+        width: clamp(90px, 13vw, 170px);
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: #edf3fa;
+        font: 500 13px ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      #connect {
+        display: inline-flex;
+        min-height: 42px;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 0 16px;
+        border: 1px solid #78e2a2;
+        border-radius: 11px;
+        background: linear-gradient(135deg, #9bf0b7, #63d995);
+        box-shadow: 0 5px 20px rgba(89, 217, 143, .14);
+        color: #082415;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 700;
+        transition: filter .16s ease, transform .16s ease;
+      }
+      #connect:hover { filter: brightness(1.07); transform: translateY(-1px); }
+      #connect:disabled { cursor: wait; opacity: .7; transform: none; }
+      #connect svg { width: 15px; height: 15px; }
+      .feedback-trigger {
+        display: inline-flex;
+        min-height: 42px;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 13px;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: #111925;
+        color: #d7e0ec;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+        transition: border-color .16s ease, background .16s ease;
+      }
+      .feedback-trigger:hover { border-color: rgba(134, 239, 172, .45); background: #17231f; }
+      .feedback-trigger svg { width: 16px; height: 16px; color: #86efac; }
+      main {
+        display: flex;
+        height: 100dvh;
+        flex-direction: column;
+        padding: 100px clamp(12px, 3vw, 40px) 24px;
+      }
+      .workspace {
+        display: flex;
+        min-height: 0;
+        flex: 1;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid rgba(158, 177, 201, .16);
+        border-radius: 17px;
+        background: #0c111a;
+        box-shadow: 0 22px 80px rgba(0, 0, 0, .34), 0 1px 0 rgba(255,255,255,.025) inset;
+      }
+      .workspace-head {
+        display: flex;
+        min-height: 55px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 18px;
+        border-bottom: 1px solid var(--line);
+        background: linear-gradient(180deg, rgba(255,255,255,.025), transparent);
+      }
+      .workspace-title { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 620; }
+      .dots { display: flex; gap: 5px; }
+      .dots i { width: 8px; height: 8px; border-radius: 50%; background: #f27878; }
+      .dots i:nth-child(2) { background: #efbd64; }
+      .dots i:nth-child(3) { background: #70d898; }
+      .runtime { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+      .runtime-mark { color: #f2a0a9; font-size: 14px; }
+      #status { display: inline-flex; align-items: center; gap: 7px; }
+      #status::before { width: 7px; height: 7px; border-radius: 50%; background: #758196; content: ""; }
+      #status[data-state="connected"]::before { background: #70d898; box-shadow: 0 0 9px rgba(112,216,152,.55); }
+      #status[data-state="error"] { color: #ff9a9a; }
+      #status[data-state="error"]::before { background: #fb7171; }
+      .terminal-wrap { min-height: 0; flex: 1; padding: 18px 20px 14px; }
+      #terminal { width: 100%; height: 100%; }
+      .xterm { height: 100%; }
+      .xterm-viewport { scrollbar-color: #3b4655 #0c111a; }
+      .hint {
+        display: flex;
+        min-height: 42px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        color: #79869a;
+        font-size: 11px;
+      }
+      .feedback-action {
+        display: inline-flex;
+        min-height: 36px;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 12px;
+        border: 1px solid #78e2a2;
+        border-radius: 10px;
+        background: #86e9a9;
+        color: #082415;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .feedback-action:hover { filter: brightness(1.07); }
+      .feedback-action svg { width: 15px; height: 15px; }
+      .hint kbd {
+        padding: 2px 6px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: #111925;
+        color: #b7c1d0;
+        font: inherit;
+      }
+      dialog {
+        width: min(460px, calc(100vw - 28px));
+        max-height: calc(100dvh - 28px);
+        padding: 0;
+        overflow: hidden;
+        border: 1px solid rgba(158, 177, 201, .2);
+        border-radius: 18px;
+        background: #101722;
+        box-shadow: 0 28px 100px rgba(0, 0, 0, .65);
+        color: #eef2f8;
+      }
+      dialog::backdrop { background: rgba(3, 6, 11, .76); backdrop-filter: blur(5px); }
+      .feedback-form {
+        max-height: calc(100dvh - 28px);
+        overflow-y: auto;
+        padding: 23px;
+      }
+      .feedback-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+      .feedback-title { margin: 0; font-size: 18px; letter-spacing: -.025em; }
+      .feedback-copy { margin: 7px 0 19px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+      .dialog-close {
+        display: grid;
+        width: 32px;
+        height: 32px;
+        flex: none;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #151e2b;
+        color: #c4cfdd;
+        cursor: pointer;
+        font-size: 18px;
+      }
+      .upload-zone {
+        display: flex;
+        min-height: 138px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 16px;
+        border: 1px dashed rgba(134, 239, 172, .35);
+        border-radius: 13px;
+        background: rgba(134, 239, 172, .035);
+        color: #dce5ef;
+        cursor: pointer;
+        text-align: center;
+      }
+      .upload-zone:hover { background: rgba(134, 239, 172, .07); }
+      .upload-zone svg { width: 24px; height: 24px; color: #86efac; }
+      .upload-main { font-size: 13px; font-weight: 620; }
+      .upload-sub { color: var(--muted); font-size: 11px; }
+      #screenshot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+      #preview {
+        display: none;
+        max-width: 100%;
+        max-height: 170px;
+        margin: 10px auto 0;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        object-fit: contain;
+      }
+      .feedback-label { display: block; margin: 15px 0 7px; color: #c7d1df; font-size: 12px; font-weight: 600; }
+      #description {
+        width: 100%;
+        min-height: 82px;
+        resize: vertical;
+        padding: 10px 11px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        outline: none;
+        background: #0c121c;
+        color: #edf3fa;
+        font: inherit;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      #description:focus { border-color: rgba(134, 239, 172, .5); }
+      #feedback-status { min-height: 18px; margin-top: 9px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+      #feedback-status[data-state="error"] { color: #ff9a9a; }
+      #feedback-status[data-state="success"] { color: #86efac; }
+      .feedback-actions {
+        position: sticky;
+        bottom: 0;
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        margin-top: 14px;
+        padding-top: 10px;
+        background: #101722;
+      }
+      .feedback-actions button {
+        min-height: 38px;
+        padding: 0 13px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #151e2b;
+        color: #d7e0ec;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .feedback-actions button[type="submit"] { border-color: #78e2a2; background: #86e9a9; color: #082415; }
+      .feedback-actions button:disabled { cursor: wait; opacity: .65; }
+      @media (max-width: 600px) {
+        .topbar { height: 68px; gap: 10px; padding: 0 12px; }
+        .brand { min-width: auto; gap: 9px; }
+        .brand-mark { width: 36px; height: 36px; }
+        .brand-caption { display: none; }
+        .controls { gap: 6px; }
+        .session-field { height: 39px; gap: 5px; padding: 0 8px; }
+        #key { width: 72px; font-size: 12px; }
+        #connect { min-height: 39px; gap: 6px; padding: 0 10px; font-size: 12px; }
+        #connect-label, #ssh-host-label, #feedback-label { display: none; }
+        .feedback-trigger { width: 39px; min-height: 39px; padding: 0; }
+        main { padding: 82px 8px 10px; }
+        .workspace { border-radius: 12px; }
+        .terminal-wrap { padding: 12px 10px; }
+        .hint { min-height: 44px; padding: 0 4px; gap: 6px; font-size: 10px; }
+        .hint > span:first-child { display: none; }
+        .hint > span:last-child { white-space: nowrap; }
+        .feedback-action { min-height: 36px; gap: 6px; padding: 0 9px; font-size: 11px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">&gt;_</div>
+        <div>
+          <div class="brand-name">Webterminal</div>
+          <div class="brand-caption">Votre environnement Ubuntu</div>
+        </div>
+      </div>
+      <div class="controls">
+        <label class="session-field" for="key">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M4 7.5h16M4 12h16M4 16.5h10"/>
+          </svg>
+          <input id="key" value="demo" aria-label="Clé de session" autocomplete="off" spellcheck="false">
+        </label>
+        <button id="connect" type="button" aria-label="Reconnecter à la session">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M20 7v5h-5M4 17v-5h5"/>
+            <path d="M5.5 9a7 7 0 0 1 11.6-2L20 12M4 12l2.9 5a7 7 0 0 0 11.6-2"/>
+          </svg>
+          <span id="connect-label">Reconnecter</span>
+        </button>
+        <button class="feedback-trigger" id="ssh-host" type="button" aria-label="Se connecter en SSH à l’hôte">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 5h16v14H4zM7 9l3 2-3 2m5 0h5"/>
+          </svg>
+          <span id="ssh-host-label">SSH hôte</span>
+        </button>
+        <button class="feedback-trigger" id="open-feedback" data-open-feedback type="button" aria-label="Ouvrir le formulaire de feedback">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 7.7 7.7 0 0 1-3.4-.8L4 20l1.2-4.1A7.5 7.5 0 1 1 20 11.5Z"/>
+            <path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01"/>
+          </svg>
+          <span id="feedback-label">Feedback</span>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="workspace" aria-label="Terminal Ubuntu">
+        <div class="workspace-head">
+          <div class="workspace-title">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span id="terminal-title">terminal — demo</span>
+          </div>
+          <div class="runtime">
+            <span class="runtime-mark" aria-hidden="true">◉</span>
+            <span>Ubuntu 24.04</span>
+            <span aria-hidden="true">·</span>
+            <span id="status" data-state="connecting">Connexion...</span>
+          </div>
+        </div>
+        <div class="terminal-wrap"><div id="terminal"></div></div>
+      </section>
+      <div class="hint">
+        <span>Session persistante · sortie limitée pour préserver les ressources</span>
+        <button class="feedback-action" type="button" data-open-feedback>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v5h14v-5"/>
+          </svg>
+          Envoyer un feedback
+        </button>
+        <span><kbd>Ctrl</kbd> + <kbd>C</kbd> pour interrompre</span>
+      </div>
+    </main>
+    <dialog id="feedback-dialog" aria-labelledby="feedback-title">
+      <form class="feedback-form" id="feedback-form">
+        <div class="feedback-title-row">
+          <div>
+            <h2 class="feedback-title" id="feedback-title">Envoyer un feedback</h2>
+            <p class="feedback-copy">Ajoute une capture d’écran et décris le problème. L’image sera jointe à ce Codespace pour que je puisse l’examiner.</p>
+          </div>
+          <button class="dialog-close" id="close-feedback" type="button" aria-label="Fermer">×</button>
+        </div>
+        <label class="upload-zone" for="screenshot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v5h14v-5"/>
+          </svg>
+          <span class="upload-main" id="upload-name">Choisir une capture d’écran</span>
+          <span class="upload-sub">PNG, JPG ou WebP · 5 Mo max</span>
+        </label>
+        <input id="screenshot" name="screenshot" type="file" accept="image/png,image/jpeg,image/webp" required>
+        <img id="preview" alt="Aperçu de la capture d’écran">
+        <label class="feedback-label" for="description">Que s’est-il passé ? <span style="color:#79869a;font-weight:400">(facultatif)</span></label>
+        <textarea id="description" name="description" maxlength="2000" placeholder="Décris les étapes ou le résultat attendu..."></textarea>
+        <div id="feedback-status" role="status" aria-live="polite"></div>
+        <div class="feedback-actions">
+          <button id="cancel-feedback" type="button">Annuler</button>
+          <button id="send-feedback" type="submit">Envoyer le feedback</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="/vendor/xterm/lib/xterm.js"></script>
+    <script src="/vendor/fit-addon/lib/addon-fit.js"></script>
+    <script>
+      const keyInput = document.getElementById("key");
+      const status = document.getElementById("status");
+      const connectButton = document.getElementById("connect");
+      const terminalTitle = document.getElementById("terminal-title");
+      const feedbackDialog = document.getElementById("feedback-dialog");
+      const feedbackForm = document.getElementById("feedback-form");
+      const screenshotInput = document.getElementById("screenshot");
+      const preview = document.getElementById("preview");
+      const feedbackStatus = document.getElementById("feedback-status");
+      let previewUrl;
+      const decoder = new TextDecoder();
+      const term = new Terminal({
+        cursorBlink: true,
+        convertEol: false,
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        fontSize: 13,
+        lineHeight: 1.25,
+        scrollback: 500,
+        theme: {
+          background: "#0c111a",
+          foreground: "#d8e0eb",
+          cursor: "#86efac",
+          cursorAccent: "#0c111a",
+          selectionBackground: "rgba(134, 239, 172, .25)",
+          black: "#151b26",
+          red: "#ff7d87",
+          green: "#86efac",
+          yellow: "#f6d487",
+          blue: "#82aaff",
+          magenta: "#d2a8ff",
+          cyan: "#80d9ee",
+          white: "#d8e0eb",
+          brightBlack: "#68758a"
+        }
+      });
+      const fitAddon = new FitAddon.FitAddon();
+      term.loadAddon(fitAddon);
+      term.open(document.getElementById("terminal"));
+
+      let socket;
+      let pendingOutput = [];
+      let pendingBytes = 0;
+      let writing = false;
+      let flowPaused = false;
+      const MAX_PENDING_BYTES = 2 * 1024 * 1024;
+      const PAUSE_AT_BYTES = 512 * 1024;
+      const RESUME_AT_BYTES = 128 * 1024;
+      const PACKET_BYTES = 16 * 1024;
+
+      function setStatus(label, state) {
+        status.textContent = label;
+        status.dataset.state = state;
+      }
+
+      function fit() {
+        if (!document.getElementById("terminal").clientWidth) return;
+        fitAddon.fit();
+      }
+
+      function sendFlowControl(paused) {
+        if (flowPaused === paused || socket?.readyState !== WebSocket.OPEN) return;
+        flowPaused = paused;
+        socket.send(JSON.stringify({ type: "flow", paused }));
+      }
+
+      function writeNextPacket() {
+        if (writing || !pendingOutput.length) return;
+        writing = true;
+        const packet = pendingOutput.shift();
+        pendingBytes -= packet.byteLength;
+        if (flowPaused && pendingBytes < RESUME_AT_BYTES) sendFlowControl(false);
+        term.write(decoder.decode(packet, { stream: true }), () => {
+          writing = false;
+          writeNextPacket();
+        });
+      }
+
+      function queueOutput(value) {
+        const bytes = value instanceof ArrayBuffer ? new Uint8Array(value) : new TextEncoder().encode(value);
+        for (let offset = 0; offset < bytes.length; offset += PACKET_BYTES) {
+          const packet = bytes.slice(offset, Math.min(offset + PACKET_BYTES, bytes.length));
+          pendingOutput.push(packet);
+          pendingBytes += packet.byteLength;
+        }
+        while (pendingBytes > MAX_PENDING_BYTES && pendingOutput.length > 1) {
+          pendingBytes -= pendingOutput.shift().byteLength;
+        }
+        if (pendingBytes >= PAUSE_AT_BYTES) sendFlowControl(true);
+        writeNextPacket();
+      }
+
+      async function connectSession() {
+        const key = keyInput.value.trim();
+        if (!key) {
+          setStatus("Clé requise", "error");
+          return;
+        }
+        connectButton.disabled = true;
+        setStatus("Démarrage...", "connecting");
+        terminalTitle.textContent = `terminal — ${key}`;
+        const encodedKey = encodeURIComponent(key);
+
+        try {
+          const response = await fetch(`/api/session/${encodedKey}`, { method: "POST" });
+          if (!response.ok) {
+            const result = await response.json().catch(() => ({}));
+            throw new Error(result.error || `Erreur ${response.status}`);
+          }
+          const previousSocket = socket;
+          socket = undefined;
+          previousSocket?.close();
+          pendingOutput = [];
+          pendingBytes = 0;
+          flowPaused = false;
+          decoder.decode();
+          term.reset();
+          fit();
+          const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+          const terminalSize = new URLSearchParams({
+            session: key,
+            cols: String(term.cols),
+            rows: String(term.rows)
+          });
+          socket = new WebSocket(`${protocol}//${location.host}/ws?${terminalSize}`);
+          socket.binaryType = "arraybuffer";
+          socket.onopen = () => {
+            if (socket !== currentSocket) return;
+            setStatus("Connecté", "connected");
+          };
+          const currentSocket = socket;
+          socket.onmessage = (event) => {
+            if (typeof event.data === "string") {
+              try {
+                const message = JSON.parse(event.data);
+                if (message.type === "error") setStatus(message.message, "error");
+                if (message.type === "truncated") queueOutput("\r\n[Sortie ancienne tronquée : limite de 2 Mo]\r\n");
+                if (message.type === "ready") {
+                  fit();
+                  term.focus();
+                }
+              } catch {
+                queueOutput(event.data);
+              }
+              return;
+            }
+            queueOutput(event.data);
+          };
+          socket.onerror = () => {
+            if (socket === currentSocket) setStatus("Erreur WebSocket", "error");
+          };
+          socket.onclose = () => {
+            if (socket === currentSocket) setStatus("Déconnecté", "error");
+          };
+        } catch (error) {
+          setStatus(error.message, "error");
+        } finally {
+          connectButton.disabled = false;
+        }
+      }
+
+      term.onData((data) => {
+        if (socket?.readyState === WebSocket.OPEN) {
+          socket.send(new TextEncoder().encode(data));
+        }
+      });
+      term.onResize(({ cols, rows }) => {
+        if (socket?.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({ type: "resize", cols, rows }));
+        }
+      });
+      window.addEventListener("resize", fit);
+      new ResizeObserver(fit).observe(document.querySelector(".terminal-wrap"));
+      connectButton.addEventListener("click", connectSession);
+      document.getElementById("ssh-host").addEventListener("click", () => {
+        if (socket?.readyState !== WebSocket.OPEN) {
+          setStatus("Connecte le terminal avant SSH", "error");
+          return;
+        }
+        socket.send(new TextEncoder().encode("ssh -t -i /root/.ssh/webterminal_host_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -p 2222 codespace@host.docker.internal\r"));
+        term.focus();
+      });
+      keyInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") connectSession();
+      });
+      document.querySelectorAll("[data-open-feedback]").forEach((button) => button.addEventListener("click", () => {
+        feedbackStatus.textContent = "";
+        feedbackStatus.dataset.state = "";
+        feedbackDialog.showModal();
+      }));
+      document.getElementById("close-feedback").addEventListener("click", () => feedbackDialog.close());
+      document.getElementById("cancel-feedback").addEventListener("click", () => feedbackDialog.close());
+      feedbackDialog.addEventListener("click", (event) => {
+        if (event.target === feedbackDialog) feedbackDialog.close();
+      });
+      screenshotInput.addEventListener("change", () => {
+        const file = screenshotInput.files?.[0];
+        document.getElementById("upload-name").textContent = file?.name || "Choisir une capture d’écran";
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        if (file) {
+          previewUrl = URL.createObjectURL(file);
+          preview.src = previewUrl;
+          preview.style.display = "block";
+        } else {
+          preview.removeAttribute("src");
+          preview.style.display = "none";
+        }
+        feedbackStatus.textContent = "";
+      });
+      feedbackForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const file = screenshotInput.files?.[0];
+        if (!file) {
+          feedbackStatus.textContent = "Choisis une image à envoyer.";
+          feedbackStatus.dataset.state = "error";
+          return;
+        }
+        const sendButton = document.getElementById("send-feedback");
+        sendButton.disabled = true;
+        feedbackStatus.textContent = "Envoi de la capture...";
+        feedbackStatus.dataset.state = "";
+        const formData = new FormData();
+        formData.set("screenshot", file);
+        formData.set("description", document.getElementById("description").value);
+        formData.set("session", keyInput.value.trim());
+        formData.set("page", location.href);
+        try {
+          const response = await fetch("/api/feedback", { method: "POST", body: formData });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || `Erreur ${response.status}`);
+          feedbackStatus.textContent = `${result.message} Référence : ${result.id.slice(0, 8)}.`;
+          feedbackStatus.dataset.state = "success";
+          feedbackForm.reset();
+          document.getElementById("upload-name").textContent = "Choisir une capture d’écran";
+          if (previewUrl) URL.revokeObjectURL(previewUrl);
+          previewUrl = undefined;
+          preview.removeAttribute("src");
+          preview.style.display = "none";
+        } catch (error) {
+          feedbackStatus.textContent = error.message;
+          feedbackStatus.dataset.state = "error";
+        } finally {
+          sendButton.disabled = false;
+        }
+      });
+
+      requestAnimationFrame(() => {
+        fit();
+        connectSession();
+      });
+    </script>
+  </body>
+</html>
