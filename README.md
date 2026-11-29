@@ -4,6 +4,12 @@ Webterminal fournit un terminal Ubuntu persistant dans le navigateur.
 L’interface utilise xterm.js et WebSocket ; le terminal et sa session Bash
 tournent dans un conteneur Docker.
 
+## Logo
+
+![Logo Webterminal](./assets/webterminal-logo.png)
+
+[Télécharger le logo PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.0.1/webterminal-logo.png)
+
 ## Miniature
 
 ![Miniature Webterminal](./assets/webterminal-producthunt.png)
