@@ -1,4 +1,4 @@
-# Webterminal 1.0.0
+# Webterminal 1.0.1
 
 Webterminal fournit un terminal Ubuntu persistant dans le navigateur.
 L’interface utilise xterm.js et WebSocket ; le terminal et sa session Bash
@@ -8,7 +8,7 @@ tournent dans un conteneur Docker.
 
 ![Miniature Webterminal](./assets/webterminal-producthunt.png)
 
-[Télécharger la miniature PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.0.0/webterminal-producthunt.png)
+[Télécharger la miniature PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.0.1/webterminal-producthunt.png)
 
 ## Fonctionnalités
 
