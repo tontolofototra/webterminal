@@ -151,6 +151,74 @@
       #terminal { width: 100%; height: 100%; }
       .xterm { height: 100%; }
       .xterm-viewport { scrollbar-color: #3b4655 #0c111a; }
+      .terminal-keybar {
+        flex: none;
+        padding: 8px 10px 6px;
+        border-top: 1px solid var(--line);
+        background: rgba(255,255,255,.018);
+      }
+      .terminal-keybar-controls { display: flex; align-items: center; gap: 8px; }
+      .terminal-keybar-scroll {
+        display: flex;
+        min-width: 0;
+        flex: 1;
+        gap: 6px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+        touch-action: pan-x;
+      }
+      .keybar-button {
+        display: inline-flex;
+        min-width: 42px;
+        min-height: 38px;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #151e2b;
+        color: #d7e0ec;
+        cursor: pointer;
+        font: 650 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .keybar-button:hover, .keybar-button[aria-pressed="true"] {
+        border-color: rgba(134, 239, 172, .55);
+        background: #172a22;
+        color: #9bf0b7;
+      }
+      .keybar-configure { min-width: 42px; color: #9bf0b7; font-family: inherit; }
+      #keybar-status { min-height: 15px; padding: 3px 3px 0; color: var(--muted); font-size: 10px; }
+      #keybar-status[data-state="error"] { color: #ff9a9a; }
+      #keybar-status[data-state="success"] { color: #86efac; }
+      #keybar-dialog { width: min(520px, calc(100vw - 28px)); }
+      .keybar-config { max-height: calc(100dvh - 28px); overflow-y: auto; padding: 22px; }
+      .keybar-options {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+      .keybar-option {
+        display: flex;
+        min-height: 42px;
+        align-items: center;
+        gap: 9px;
+        padding: 0 11px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: rgba(255,255,255,.02);
+        color: #d7e0ec;
+        font-size: 12px;
+      }
+      .keybar-option input { width: 16px; height: 16px; accent-color: #86e9a9; }
+      .keybar-config-actions { display: flex; justify-content: space-between; gap: 9px; margin-top: 16px; }
       .hint {
         display: flex;
         min-height: 42px;
@@ -290,6 +358,112 @@
       }
       .feedback-actions button[type="submit"] { border-color: #78e2a2; background: #86e9a9; color: #082415; }
       .feedback-actions button:disabled { cursor: wait; opacity: .65; }
+      .menu-trigger {
+        display: inline-grid;
+        width: 42px;
+        height: 42px;
+        flex: none;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: #111925;
+        color: #d7e0ec;
+        cursor: pointer;
+      }
+      .menu-trigger:hover { border-color: rgba(134, 239, 172, .45); color: #86efac; }
+      .menu-trigger svg { width: 19px; height: 19px; }
+      #tools-dialog { width: min(820px, calc(100vw - 24px)); }
+      .tools-panel { max-height: calc(100dvh - 28px); overflow-y: auto; padding: 22px; }
+      .tools-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+      .tools-title { margin: 0; font-size: 19px; letter-spacing: -.025em; }
+      .tools-copy { margin: 7px 0 17px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .tools-tabs { display: flex; gap: 8px; margin-bottom: 17px; border-bottom: 1px solid var(--line); }
+      .tools-tab {
+        min-height: 38px;
+        padding: 0 12px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .tools-tab[aria-selected="true"] { border-bottom-color: #86efac; color: #e8f4ec; }
+      .shortcut-form {
+        display: grid;
+        grid-template-columns: minmax(130px, .7fr) minmax(180px, 1.5fr) auto auto;
+        align-items: end;
+        gap: 10px;
+        margin-bottom: 15px;
+      }
+      .shortcut-field { display: grid; gap: 6px; color: #c7d1df; font-size: 11px; font-weight: 600; }
+      .shortcut-field input {
+        width: 100%;
+        min-height: 38px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        outline: none;
+        background: #0c121c;
+        color: #edf3fa;
+        font-size: 12px;
+      }
+      .shortcut-field input:focus, .shortcut-search:focus { border-color: rgba(134, 239, 172, .55); }
+      .tool-button {
+        min-height: 36px;
+        padding: 0 11px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #151e2b;
+        color: #d7e0ec;
+        cursor: pointer;
+        font-size: 11px;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+      .tool-button:hover:not(:disabled) { border-color: rgba(134, 239, 172, .5); color: #86efac; }
+      .tool-button:disabled { cursor: default; opacity: .55; }
+      .tool-button.primary { border-color: #78e2a2; background: #86e9a9; color: #082415; }
+      .tool-button.danger:hover:not(:disabled) { border-color: rgba(255, 125, 135, .6); color: #ff9a9a; }
+      .shortcut-search-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 8px; }
+      .shortcut-search {
+        width: min(330px, 100%);
+        min-height: 37px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        outline: none;
+        background: #0c121c;
+        color: #edf3fa;
+        font-size: 12px;
+      }
+      .shortcut-count, .pager-label { color: var(--muted); font-size: 11px; }
+      .shortcut-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+      .shortcut-table { width: 100%; min-width: 580px; border-collapse: collapse; text-align: left; }
+      .shortcut-table th, .shortcut-table td { padding: 10px 11px; border-bottom: 1px solid var(--line); font-size: 11px; }
+      .shortcut-table th { background: rgba(255,255,255,.025); color: var(--muted); font-weight: 650; }
+      .shortcut-table tr:last-child td { border-bottom: 0; }
+      .shortcut-command { max-width: 280px; overflow: hidden; color: #c4cfdd; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-overflow: ellipsis; white-space: nowrap; }
+      .shortcut-actions { display: flex; justify-content: flex-end; gap: 5px; }
+      .shortcut-actions .tool-button { min-height: 30px; padding: 0 8px; }
+      .shortcut-pager { display: flex; align-items: center; justify-content: flex-end; gap: 9px; margin-top: 10px; }
+      .tools-status { min-height: 18px; margin: 8px 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+      .tools-status[data-state="error"] { color: #ff9a9a; }
+      .tools-status[data-state="success"] { color: #86efac; }
+      .agent-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .agent-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 70px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255,255,255,.02); }
+      .agent-details { min-width: 0; flex: 1; }
+      .agent-actions { display: flex; flex: none; gap: 7px; }
+      .agent-name { font-size: 12px; font-weight: 700; }
+      .agent-status { margin-top: 5px; color: var(--muted); font-size: 10px; }
+      .agent-status[data-state="installed"] { color: #86efac; }
+      .agent-status[data-state="error"] { color: #ff9a9a; }
+      .agent-progress { display: none; height: 4px; margin-top: 8px; overflow: hidden; border-radius: 99px; background: rgba(165,181,204,.14); }
+      .agent-progress[data-active="true"] { display: block; }
+      .agent-progress-fill { width: 0; height: 100%; border-radius: inherit; background: #86efac; transition: width .25s ease; }
+      .agent-progress[data-indeterminate="true"] .agent-progress-fill { width: 35%; animation: agent-progress-slide 1.1s ease-in-out infinite alternate; }
+      @keyframes agent-progress-slide { from { transform: translateX(-8%); } to { transform: translateX(190%); } }
       @media (max-width: 600px) {
         .topbar { height: 68px; gap: 10px; padding: 0 12px; }
         .brand { min-width: auto; gap: 9px; }
@@ -301,13 +475,31 @@
         #connect { min-height: 39px; gap: 6px; padding: 0 10px; font-size: 12px; }
         #connect-label, #ssh-host-label, #feedback-label { display: none; }
         .feedback-trigger { width: 39px; min-height: 39px; padding: 0; }
+        .menu-trigger { width: 39px; height: 39px; }
         main { padding: 82px 8px 10px; }
         .workspace { border-radius: 12px; }
         .terminal-wrap { padding: 12px 10px; }
+        .terminal-keybar { padding: 7px 7px 5px; }
+        .terminal-keybar-controls { gap: 6px; }
+        .keybar-button { min-width: 42px; min-height: 40px; padding: 0 9px; }
+        .keybar-configure { min-width: 40px; padding: 0 8px; }
+        .keybar-config { padding: 18px 14px; }
+        .keybar-options { gap: 7px; }
+        .keybar-option { min-height: 40px; padding: 0 8px; font-size: 11px; }
         .hint { min-height: 44px; padding: 0 4px; gap: 6px; font-size: 10px; }
         .hint > span:first-child { display: none; }
         .hint > span:last-child { white-space: nowrap; }
         .feedback-action { min-height: 36px; gap: 6px; padding: 0 9px; font-size: 11px; }
+        .tools-panel { padding: 17px 14px; }
+        .shortcut-form { grid-template-columns: 1fr; align-items: stretch; }
+        .shortcut-form .tool-button { width: 100%; }
+        .shortcut-search-row { align-items: flex-start; flex-direction: column; }
+        .shortcut-search { width: 100%; }
+        .agent-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 370px) {
+        #ssh-host, #open-feedback { display: none; }
+        .controls { gap: 4px; }
       }
     </style>
   </head>
@@ -347,6 +539,11 @@
           </svg>
           <span id="feedback-label">Feedback</span>
         </button>
+        <button class="menu-trigger" id="open-tools" type="button" aria-label="Ouvrir le menu des outils" aria-controls="tools-dialog" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
       </div>
     </header>
     <main>
@@ -364,6 +561,13 @@
           </div>
         </div>
         <div class="terminal-wrap"><div id="terminal"></div></div>
+        <div class="terminal-keybar">
+          <div class="terminal-keybar-controls">
+            <div class="terminal-keybar-scroll" id="terminal-keybar" role="toolbar" aria-label="Touches rapides du terminal"></div>
+            <button class="keybar-button keybar-configure" id="open-keybar-config" type="button" aria-label="Configurer les touches rapides" title="Configurer les touches rapides">⚙</button>
+          </div>
+          <div id="keybar-status" role="status" aria-live="polite">Fais défiler pour voir les autres touches · ⚙ pour configurer</div>
+        </div>
       </section>
       <div class="hint">
         <span>Session persistante · sortie limitée pour préserver les ressources</span>
@@ -403,6 +607,92 @@
         </div>
       </form>
     </dialog>
+    <dialog id="keybar-dialog" aria-labelledby="keybar-title">
+      <form class="keybar-config" id="keybar-config-form">
+        <div class="tools-heading">
+          <div>
+            <h2 class="tools-title" id="keybar-title">Touches rapides</h2>
+            <p class="tools-copy">Choisis les touches visibles dans la barre du terminal. Ctrl et Alt s’appliquent à la prochaine touche.</p>
+          </div>
+          <button class="dialog-close" id="close-keybar-config" type="button" aria-label="Fermer">×</button>
+        </div>
+        <fieldset class="keybar-options" id="keybar-options" aria-label="Touches à afficher"></fieldset>
+        <div class="tools-status" id="keybar-config-status" role="status" aria-live="polite"></div>
+        <div class="keybar-config-actions">
+          <button class="tool-button" id="reset-keybar-config" type="button">Par défaut</button>
+          <button class="tool-button primary" type="submit">Enregistrer</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="tools-dialog" aria-labelledby="tools-title">
+      <div class="tools-panel">
+        <div class="tools-heading">
+          <div>
+            <h2 class="tools-title" id="tools-title">Menu des outils</h2>
+            <p class="tools-copy">Raccourcis personnalisés et outils IA pour cette session Ubuntu.</p>
+          </div>
+          <button class="dialog-close" id="close-tools" type="button" aria-label="Fermer">×</button>
+        </div>
+        <nav class="tools-tabs" role="tablist" aria-label="Outils">
+          <button class="tools-tab" id="shortcuts-tab" type="button" role="tab" aria-selected="true" aria-controls="shortcuts-panel">Raccourcis</button>
+          <button class="tools-tab" id="agents-tab" type="button" role="tab" aria-selected="false" aria-controls="agents-panel">Agents IA</button>
+        </nav>
+        <section id="shortcuts-panel" role="tabpanel" aria-labelledby="shortcuts-tab">
+          <form class="shortcut-form" id="shortcut-form">
+            <label class="shortcut-field" for="shortcut-name">
+              <span>Nom du raccourci</span>
+              <input id="shortcut-name" maxlength="60" required placeholder="Ex. Voir les fichiers">
+            </label>
+            <label class="shortcut-field" for="shortcut-command">
+              <span>Commande shell</span>
+              <input id="shortcut-command" maxlength="500" required autocomplete="off" spellcheck="false" placeholder="Ex. ls -lah">
+            </label>
+            <button class="tool-button primary" id="save-shortcut" type="submit">Ajouter</button>
+            <button class="tool-button" id="cancel-shortcut" type="button" hidden>Annuler</button>
+          </form>
+          <div class="tools-status" id="shortcut-status" role="status" aria-live="polite"></div>
+          <div class="shortcut-search-row">
+            <input class="shortcut-search" id="shortcut-search" type="search" placeholder="Rechercher un raccourci…" aria-label="Rechercher parmi les raccourcis">
+            <span class="shortcut-count" id="shortcut-count"></span>
+          </div>
+          <div class="shortcut-table-wrap">
+            <table class="shortcut-table">
+              <thead>
+                <tr><th>Nom</th><th>Commande</th><th aria-label="Actions"></th></tr>
+              </thead>
+              <tbody id="shortcut-rows"></tbody>
+            </table>
+          </div>
+          <div class="shortcut-pager">
+            <button class="tool-button" id="shortcuts-previous" type="button">Précédent</button>
+            <span class="pager-label" id="shortcuts-page"></span>
+            <button class="tool-button" id="shortcuts-next" type="button">Suivant</button>
+          </div>
+        </section>
+        <section id="agents-panel" role="tabpanel" aria-labelledby="agents-tab" hidden>
+          <p class="tools-copy">L’installation se fait dans le conteneur Ubuntu. À la fin, l’agent s’ouvre dans un nouvel onglet du terminal sans remplacer le shell actuel. Tu pourras le relancer ici.</p>
+          <div class="tools-status" id="agents-status" role="status" aria-live="polite"></div>
+          <div class="agent-grid">
+            <article class="agent-card" data-agent-card="claude">
+              <div class="agent-details"><div class="agent-name">Claude Code</div><div class="agent-status" data-agent-status="claude">À vérifier</div><div class="agent-progress" data-agent-progress="claude" role="progressbar" aria-label="Progression de l’installation de Claude Code" aria-valuemin="0" aria-valuemax="100"><div class="agent-progress-fill"></div></div></div>
+              <div class="agent-actions"><button class="tool-button install-agent" type="button" data-agent="claude" disabled>Vérifier</button><button class="tool-button launch-agent" type="button" data-agent="claude" hidden>Lancer</button></div>
+            </article>
+            <article class="agent-card" data-agent-card="codex">
+              <div class="agent-details"><div class="agent-name">OpenAI Codex</div><div class="agent-status" data-agent-status="codex">À vérifier</div><div class="agent-progress" data-agent-progress="codex" role="progressbar" aria-label="Progression de l’installation de Codex" aria-valuemin="0" aria-valuemax="100"><div class="agent-progress-fill"></div></div></div>
+              <div class="agent-actions"><button class="tool-button install-agent" type="button" data-agent="codex" disabled>Vérifier</button><button class="tool-button launch-agent" type="button" data-agent="codex" hidden>Lancer</button></div>
+            </article>
+            <article class="agent-card" data-agent-card="gemini">
+              <div class="agent-details"><div class="agent-name">Gemini CLI</div><div class="agent-status" data-agent-status="gemini">À vérifier</div><div class="agent-progress" data-agent-progress="gemini" role="progressbar" aria-label="Progression de l’installation de Gemini CLI" aria-valuemin="0" aria-valuemax="100"><div class="agent-progress-fill"></div></div></div>
+              <div class="agent-actions"><button class="tool-button install-agent" type="button" data-agent="gemini" disabled>Vérifier</button><button class="tool-button launch-agent" type="button" data-agent="gemini" hidden>Lancer</button></div>
+            </article>
+            <article class="agent-card" data-agent-card="mistral">
+              <div class="agent-details"><div class="agent-name">Mistral Vibe</div><div class="agent-status" data-agent-status="mistral">À vérifier</div><div class="agent-progress" data-agent-progress="mistral" role="progressbar" aria-label="Progression de l’installation de Mistral Vibe" aria-valuemin="0" aria-valuemax="100"><div class="agent-progress-fill"></div></div></div>
+              <div class="agent-actions"><button class="tool-button install-agent" type="button" data-agent="mistral" disabled>Vérifier</button><button class="tool-button launch-agent" type="button" data-agent="mistral" hidden>Lancer</button></div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </dialog>
     <script src="/vendor/xterm/lib/xterm.js"></script>
     <script src="/vendor/fit-addon/lib/addon-fit.js"></script>
     <script>
@@ -410,6 +700,12 @@
       const status = document.getElementById("status");
       const connectButton = document.getElementById("connect");
       const terminalTitle = document.getElementById("terminal-title");
+      const terminalKeybar = document.getElementById("terminal-keybar");
+      const keybarStatus = document.getElementById("keybar-status");
+      const keybarDialog = document.getElementById("keybar-dialog");
+      const keybarConfigForm = document.getElementById("keybar-config-form");
+      const keybarOptions = document.getElementById("keybar-options");
+      const keybarConfigStatus = document.getElementById("keybar-config-status");
       const feedbackDialog = document.getElementById("feedback-dialog");
       const feedbackForm = document.getElementById("feedback-form");
       const screenshotInput = document.getElementById("screenshot");
@@ -450,6 +746,40 @@
       let pendingBytes = 0;
       let writing = false;
       let flowPaused = false;
+      let terminalReady = false;
+      const terminalKeyButtons = [
+        { id: "ctrl", label: "Ctrl", modifier: "ctrl", ariaLabel: "Activer Ctrl pour la prochaine touche" },
+        { id: "alt", label: "Alt", modifier: "alt", ariaLabel: "Activer Alt pour la prochaine touche" },
+        { id: "esc", label: "Esc", sequence: "\u001b" },
+        { id: "tab", label: "Tab", sequence: "\t" },
+        { id: "shift-tab", label: "⇧Tab", sequence: "\u001b[Z" },
+        { id: "up", label: "↑", sequence: "\u001b[A", navigation: "A", ariaLabel: "Flèche haut" },
+        { id: "down", label: "↓", sequence: "\u001b[B", navigation: "B", ariaLabel: "Flèche bas" },
+        { id: "left", label: "←", sequence: "\u001b[D", navigation: "D", ariaLabel: "Flèche gauche" },
+        { id: "right", label: "→", sequence: "\u001b[C", navigation: "C", ariaLabel: "Flèche droite" },
+        { id: "home", label: "Home", sequence: "\u001b[H", navigation: "H" },
+        { id: "end", label: "End", sequence: "\u001b[F", navigation: "F" },
+        { id: "page-up", label: "Pg↑", sequence: "\u001b[5~", navigation: "5~", ariaLabel: "Page précédente" },
+        { id: "page-down", label: "Pg↓", sequence: "\u001b[6~", navigation: "6~", ariaLabel: "Page suivante" },
+        { id: "enter", label: "Entrée", sequence: "\r" },
+        { id: "backspace", label: "⌫", sequence: "\u007f", ariaLabel: "Retour arrière" },
+        { id: "delete", label: "Del", sequence: "\u001b[3~" },
+        { id: "ctrl-c", label: "Ctrl+C", sequence: "\u0003", ignoreModifiers: true },
+        { id: "ctrl-d", label: "Ctrl+D", sequence: "\u0004", ignoreModifiers: true },
+        { id: "ctrl-z", label: "Ctrl+Z", sequence: "\u001a", ignoreModifiers: true },
+        { id: "ctrl-l", label: "Ctrl+L", sequence: "\u000c", ignoreModifiers: true },
+        { id: "pipe", label: "|", sequence: "|" },
+        { id: "slash", label: "/", sequence: "/" },
+        { id: "tilde", label: "~", sequence: "~" },
+        { id: "underscore", label: "_", sequence: "_" },
+        { id: "copy", label: "Copier", action: "copy" },
+        { id: "paste", label: "Coller", action: "paste" },
+        { id: "select-all", label: "Tout sélectionner", action: "select" }
+      ];
+      const keybarStorageKey = "webterminal-keybar-v1";
+      const defaultKeybarIds = terminalKeyButtons.map((item) => item.id);
+      let visibleKeybarIds = defaultKeybarIds;
+      const activeKeyModifiers = { ctrl: false, alt: false };
       const MAX_PENDING_BYTES = 2 * 1024 * 1024;
       const PAUSE_AT_BYTES = 512 * 1024;
       const RESUME_AT_BYTES = 128 * 1024;
@@ -458,6 +788,158 @@
       function setStatus(label, state) {
         status.textContent = label;
         status.dataset.state = state;
+      }
+
+      function setKeybarStatus(message, state = "") {
+        keybarStatus.textContent = message;
+        keybarStatus.dataset.state = state;
+      }
+
+      function setKeybarConfigStatus(message, state = "") {
+        keybarConfigStatus.textContent = message;
+        keybarConfigStatus.dataset.state = state;
+      }
+
+      function readKeybarSettings() {
+        try {
+          const stored = JSON.parse(localStorage.getItem(keybarStorageKey) || "null");
+          if (stored === null) return;
+          if (!Array.isArray(stored)) throw new Error("Format de touches rapides invalide.");
+          const knownIds = new Set(defaultKeybarIds);
+          visibleKeybarIds = [...new Set(stored.filter((id) => knownIds.has(id)))];
+        } catch (error) {
+          setKeybarConfigStatus(`Impossible de lire la configuration : ${error.message}`, "error");
+        }
+      }
+
+      function saveKeybarSettings(nextIds) {
+        try {
+          localStorage.setItem(keybarStorageKey, JSON.stringify(nextIds));
+          visibleKeybarIds = nextIds;
+          return true;
+        } catch (error) {
+          setKeybarConfigStatus(`Impossible d’enregistrer la configuration : ${error.message}`, "error");
+          return false;
+        }
+      }
+
+      function renderKeybar() {
+        terminalKeybar.replaceChildren();
+        for (const item of terminalKeyButtons) {
+          if (!visibleKeybarIds.includes(item.id)) continue;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "keybar-button";
+          button.textContent = item.label;
+          button.setAttribute("aria-label", item.ariaLabel || item.label);
+          if (item.modifier) {
+            button.setAttribute("aria-pressed", String(activeKeyModifiers[item.modifier]));
+            button.addEventListener("click", () => {
+              activeKeyModifiers[item.modifier] = !activeKeyModifiers[item.modifier];
+              renderKeybar();
+              setKeybarStatus(`${item.modifier.toUpperCase()} ${activeKeyModifiers[item.modifier] ? "activé" : "désactivé"}.`);
+            });
+          } else {
+            button.addEventListener("click", () => void handleKeybarAction(item));
+          }
+          terminalKeybar.append(button);
+        }
+      }
+
+      function renderKeybarOptions() {
+        keybarOptions.replaceChildren();
+        for (const item of terminalKeyButtons) {
+          const label = document.createElement("label");
+          label.className = "keybar-option";
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.name = "visible-key";
+          checkbox.value = item.id;
+          checkbox.checked = visibleKeybarIds.includes(item.id);
+          const text = document.createElement("span");
+          text.textContent = item.label;
+          label.append(checkbox, text);
+          keybarOptions.append(label);
+        }
+      }
+
+      function modifiedKeySequence(item) {
+        if (item.ignoreModifiers) return item.sequence;
+        const { ctrl, alt } = activeKeyModifiers;
+        if (!ctrl && !alt) return item.sequence;
+        const modifierCode = 1 + (alt ? 2 : 0) + (ctrl ? 4 : 0);
+        if (item.navigation) {
+          if (item.navigation.endsWith("~")) {
+            return `\u001b[${item.navigation.slice(0, -1)};${modifierCode}~`;
+          }
+          if (item.navigation === "A" || item.navigation === "B" || item.navigation === "C" || item.navigation === "D") {
+            return `\u001b[1;${modifierCode}${item.navigation}`;
+          }
+          return `\u001b[1;${modifierCode}${item.navigation}`;
+        }
+        let sequence = item.sequence;
+        if (ctrl && sequence.length === 1) {
+          const code = sequence.toUpperCase().charCodeAt(0);
+          if (code >= 0x40 && code <= 0x5f) sequence = String.fromCharCode(code & 0x1f);
+          else if (sequence === "?") sequence = "\u007f";
+        }
+        if (ctrl && item.id === "backspace") sequence = "\u0008";
+        return alt ? `\u001b${sequence}` : sequence;
+      }
+
+      function sendTerminalInput(value) {
+        if (socket?.readyState !== WebSocket.OPEN) {
+          setKeybarStatus("Connecte le terminal avant d’envoyer une touche.", "error");
+          return false;
+        }
+        socket.send(new TextEncoder().encode(value));
+        term.focus();
+        return true;
+      }
+
+      async function handleKeybarAction(item) {
+        if (item.action === "select") {
+          term.selectAll();
+          setKeybarStatus("Tout le contenu du terminal est sélectionné.", "success");
+          return;
+        }
+        if (item.action === "copy") {
+          const selection = term.getSelection();
+          if (!selection) {
+            setKeybarStatus("Sélectionne du texte dans le terminal avant de le copier.", "error");
+            return;
+          }
+          try {
+            if (!navigator.clipboard?.writeText) throw new Error("Le presse-papiers n’est pas disponible dans ce navigateur.");
+            await navigator.clipboard.writeText(selection);
+            setKeybarStatus("Sélection copiée.", "success");
+          } catch (error) {
+            setKeybarStatus(`Copie impossible : ${error.message}`, "error");
+          }
+          return;
+        }
+        if (item.action === "paste") {
+          if (socket?.readyState !== WebSocket.OPEN) {
+            setKeybarStatus("Connecte le terminal avant de coller.", "error");
+            return;
+          }
+          try {
+            if (!navigator.clipboard?.readText) throw new Error("Le presse-papiers n’est pas disponible dans ce navigateur.");
+            const text = await navigator.clipboard.readText();
+            term.paste(text);
+            term.focus();
+            setKeybarStatus(text ? "Texte collé dans le terminal." : "Le presse-papiers est vide.", text ? "success" : "");
+          } catch (error) {
+            setKeybarStatus(`Collage impossible : ${error.message}`, "error");
+          }
+          return;
+        }
+
+        const sequence = modifiedKeySequence(item);
+        activeKeyModifiers.ctrl = false;
+        activeKeyModifiers.alt = false;
+        renderKeybar();
+        if (sendTerminalInput(sequence)) setKeybarStatus(`Touche envoyée : ${item.label}.`, "success");
       }
 
       function fit() {
@@ -497,16 +979,36 @@
         writeNextPacket();
       }
 
-      async function connectSession() {
+      async function connectSession(waitForReady = false) {
         const key = keyInput.value.trim();
         if (!key) {
           setStatus("Clé requise", "error");
-          return;
+          return false;
         }
         connectButton.disabled = true;
         setStatus("Démarrage...", "connecting");
         terminalTitle.textContent = `terminal — ${key}`;
         const encodedKey = encodeURIComponent(key);
+        let currentSocket;
+        let resolveTerminalReady;
+        let rejectTerminalReady;
+        let readyTimeout;
+        const terminalReadyPromise = waitForReady
+          ? new Promise((resolve, reject) => {
+              resolveTerminalReady = resolve;
+              rejectTerminalReady = reject;
+            })
+          : undefined;
+        const settleTerminalReady = (error) => {
+          if (!waitForReady || terminalReady || !readyTimeout) return;
+          clearTimeout(readyTimeout);
+          readyTimeout = undefined;
+          if (error) rejectTerminalReady(error);
+          else {
+            terminalReady = true;
+            resolveTerminalReady();
+          }
+        };
 
         try {
           const response = await fetch(`/api/session/${encodedKey}`, { method: "POST" });
@@ -516,6 +1018,7 @@
           }
           const previousSocket = socket;
           socket = undefined;
+          terminalReady = false;
           previousSocket?.close();
           pendingOutput = [];
           pendingBytes = 0;
@@ -530,21 +1033,25 @@
             rows: String(term.rows)
           });
           socket = new WebSocket(`${protocol}//${location.host}/ws?${terminalSize}`);
+          currentSocket = socket;
           socket.binaryType = "arraybuffer";
           socket.onopen = () => {
             if (socket !== currentSocket) return;
             setStatus("Connecté", "connected");
           };
-          const currentSocket = socket;
           socket.onmessage = (event) => {
             if (typeof event.data === "string") {
               try {
                 const message = JSON.parse(event.data);
-                if (message.type === "error") setStatus(message.message, "error");
+                if (message.type === "error") {
+                  setStatus(message.message, "error");
+                  settleTerminalReady(new Error(message.message));
+                }
                 if (message.type === "truncated") queueOutput("\r\n[Sortie ancienne tronquée : limite de 2 Mo]\r\n");
                 if (message.type === "ready") {
                   fit();
                   term.focus();
+                  settleTerminalReady();
                 }
               } catch {
                 queueOutput(event.data);
@@ -554,17 +1061,63 @@
             queueOutput(event.data);
           };
           socket.onerror = () => {
-            if (socket === currentSocket) setStatus("Erreur WebSocket", "error");
+            if (socket === currentSocket) {
+              setStatus("Erreur WebSocket", "error");
+              settleTerminalReady(new Error("Erreur WebSocket"));
+            }
           };
           socket.onclose = () => {
-            if (socket === currentSocket) setStatus("Déconnecté", "error");
+            if (socket === currentSocket) {
+              setStatus("Déconnecté", "error");
+              settleTerminalReady(new Error("Le terminal s’est déconnecté."));
+            }
           };
+          if (waitForReady) {
+            readyTimeout = setTimeout(
+              () => settleTerminalReady(new Error("Le terminal ne répond pas après le lancement.")),
+              15000
+            );
+            await terminalReadyPromise;
+          }
+          return true;
         } catch (error) {
           setStatus(error.message, "error");
+          if (currentSocket === socket && currentSocket?.readyState !== WebSocket.CLOSED) currentSocket.close();
+          return false;
         } finally {
           connectButton.disabled = false;
         }
       }
+
+      readKeybarSettings();
+      renderKeybar();
+      document.getElementById("open-keybar-config").addEventListener("click", () => {
+        setKeybarConfigStatus("");
+        renderKeybarOptions();
+        keybarDialog.showModal();
+      });
+      document.getElementById("close-keybar-config").addEventListener("click", () => keybarDialog.close());
+      keybarConfigForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const selectedIds = [...keybarOptions.querySelectorAll('input[name="visible-key"]:checked')]
+          .map((checkbox) => checkbox.value);
+        if (!selectedIds.length) {
+          setKeybarConfigStatus("Garde au moins une touche visible.", "error");
+          return;
+        }
+        if (saveKeybarSettings(selectedIds)) {
+          renderKeybar();
+          keybarDialog.close();
+          setKeybarStatus("Touches rapides mises à jour.", "success");
+        }
+      });
+      document.getElementById("reset-keybar-config").addEventListener("click", () => {
+        if (saveKeybarSettings(defaultKeybarIds)) {
+          renderKeybarOptions();
+          renderKeybar();
+          setKeybarConfigStatus("Configuration par défaut restaurée.", "success");
+        }
+      });
 
       term.onData((data) => {
         if (socket?.readyState === WebSocket.OPEN) {
@@ -650,6 +1203,423 @@
           sendButton.disabled = false;
         }
       });
+
+      const toolsDialog = document.getElementById("tools-dialog");
+      const openToolsButton = document.getElementById("open-tools");
+      const shortcutForm = document.getElementById("shortcut-form");
+      const shortcutRows = document.getElementById("shortcut-rows");
+      const shortcutSearch = document.getElementById("shortcut-search");
+      const shortcutStatus = document.getElementById("shortcut-status");
+      const shortcutsStorageKey = "webterminal.shortcuts.v1";
+      const shortcutPageSize = 6;
+      let shortcuts = [];
+      let shortcutPage = 1;
+      let editingShortcutId;
+
+      function setToolStatus(element, message, state = "") {
+        element.textContent = message;
+        element.dataset.state = state;
+      }
+
+      try {
+        const storedShortcuts = JSON.parse(localStorage.getItem(shortcutsStorageKey) || "[]");
+        if (!Array.isArray(storedShortcuts)) throw new Error("Format de raccourcis invalide.");
+        shortcuts = storedShortcuts.filter((item) =>
+          item &&
+          typeof item.id === "string" &&
+          typeof item.name === "string" &&
+          typeof item.command === "string"
+        );
+      } catch (error) {
+        setToolStatus(shortcutStatus, `Impossible de lire les raccourcis enregistrés : ${error.message}`, "error");
+      }
+
+      function persistShortcuts() {
+        try {
+          localStorage.setItem(shortcutsStorageKey, JSON.stringify(shortcuts));
+          return true;
+        } catch (error) {
+          setToolStatus(shortcutStatus, `Impossible d’enregistrer les raccourcis : ${error.message}`, "error");
+          return false;
+        }
+      }
+
+      function normalizeSearchText(value) {
+        return value
+          .toLocaleLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+      }
+
+      function editDistance(left, right) {
+        if (Math.abs(left.length - right.length) > 2) return 3;
+        let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+        for (let row = 1; row <= left.length; row += 1) {
+          const current = [row];
+          for (let column = 1; column <= right.length; column += 1) {
+            current[column] = Math.min(
+              current[column - 1] + 1,
+              previous[column] + 1,
+              previous[column - 1] + (left[row - 1] === right[column - 1] ? 0 : 1)
+            );
+          }
+          previous = current;
+        }
+        return previous[right.length];
+      }
+
+      function fuzzyTokenScore(query, text) {
+        if (text.includes(query)) return 100 - text.indexOf(query);
+        let queryIndex = 0;
+        let gapCount = 0;
+        for (const character of text) {
+          if (character === query[queryIndex]) queryIndex += 1;
+          else if (queryIndex) gapCount += 1;
+          if (queryIndex === query.length) return 70 - gapCount;
+        }
+        if (query.length === text.length && query.length > 1) {
+          for (let index = 0; index < query.length - 1; index += 1) {
+            if (
+              query[index] !== text[index] &&
+              query[index] === text[index + 1] &&
+              query[index + 1] === text[index]
+            ) {
+              return 50;
+            }
+          }
+        }
+        const distance = editDistance(query.slice(0, 64), text.slice(0, 64));
+        return distance <= Math.max(1, Math.floor(query.length / 4)) ? 40 - distance : -1;
+      }
+
+      function shortcutSearchScore(shortcut, query) {
+        if (!query) return 0;
+        const fields = [shortcut.name, shortcut.command].map(normalizeSearchText);
+        const terms = normalizeSearchText(query).split(/\s+/).filter(Boolean);
+        let score = 0;
+        for (const term of terms) {
+          let best = -1;
+          for (const field of fields) {
+            const tokens = field.split(/[^a-z0-9._/-]+/).filter(Boolean).slice(0, 80);
+            for (const token of tokens) {
+              best = Math.max(best, fuzzyTokenScore(term, token));
+            }
+          }
+          if (best < 0) return -1;
+          score += best;
+        }
+        return score;
+      }
+
+      function renderShortcuts() {
+        const matches = shortcuts
+          .map((item) => ({ item, score: shortcutSearchScore(item, shortcutSearch.value) }))
+          .filter(({ score }) => score >= 0)
+          .sort((left, right) => right.score - left.score || left.item.name.localeCompare(right.item.name));
+        const totalPages = Math.max(1, Math.ceil(matches.length / shortcutPageSize));
+        shortcutPage = Math.min(shortcutPage, totalPages);
+        const visible = matches.slice((shortcutPage - 1) * shortcutPageSize, shortcutPage * shortcutPageSize);
+        shortcutRows.replaceChildren();
+
+        if (!visible.length) {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.colSpan = 3;
+          cell.textContent = shortcuts.length ? "Aucun raccourci ne correspond à la recherche." : "Aucun raccourci. Ajoute ta première commande ci-dessus.";
+          row.append(cell);
+          shortcutRows.append(row);
+        } else {
+          for (const { item } of visible) {
+            const row = document.createElement("tr");
+            const nameCell = document.createElement("td");
+            nameCell.textContent = item.name;
+            const commandCell = document.createElement("td");
+            commandCell.className = "shortcut-command";
+            commandCell.textContent = item.command;
+            commandCell.title = item.command;
+            const actionsCell = document.createElement("td");
+            const actions = document.createElement("div");
+            actions.className = "shortcut-actions";
+            for (const [action, label] of [["run", "Exécuter"], ["edit", "Modifier"], ["delete", "Supprimer"]]) {
+              const button = document.createElement("button");
+              button.type = "button";
+              button.className = `tool-button${action === "delete" ? " danger" : ""}`;
+              button.dataset.action = action;
+              button.dataset.id = item.id;
+              button.textContent = label;
+              if (action === "run" && socket?.readyState !== WebSocket.OPEN) button.disabled = true;
+              actions.append(button);
+            }
+            actionsCell.append(actions);
+            row.append(nameCell, commandCell, actionsCell);
+            shortcutRows.append(row);
+          }
+        }
+
+        document.getElementById("shortcut-count").textContent = `${matches.length} résultat${matches.length === 1 ? "" : "s"}`;
+        document.getElementById("shortcuts-page").textContent = `Page ${shortcutPage} / ${totalPages}`;
+        document.getElementById("shortcuts-previous").disabled = shortcutPage <= 1;
+        document.getElementById("shortcuts-next").disabled = shortcutPage >= totalPages;
+      }
+
+      function resetShortcutForm() {
+        shortcutForm.reset();
+        editingShortcutId = undefined;
+        document.getElementById("save-shortcut").textContent = "Ajouter";
+        document.getElementById("cancel-shortcut").hidden = true;
+      }
+
+      shortcutForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const name = document.getElementById("shortcut-name").value.trim();
+        const command = document.getElementById("shortcut-command").value.trim();
+        if (!name || !command || /[\r\n]/.test(command)) {
+          setToolStatus(shortcutStatus, "Saisis un nom et une commande shell sur une seule ligne.", "error");
+          return;
+        }
+        if (!editingShortcutId && shortcuts.length >= 100) {
+          setToolStatus(shortcutStatus, "Limite de 100 raccourcis atteinte.", "error");
+          return;
+        }
+        if (editingShortcutId) {
+          shortcuts = shortcuts.map((item) => item.id === editingShortcutId ? { ...item, name, command } : item);
+          setToolStatus(shortcutStatus, "Raccourci mis à jour.", "success");
+        } else {
+          shortcuts.push({ id: crypto.randomUUID(), name, command });
+          setToolStatus(shortcutStatus, "Raccourci ajouté.", "success");
+        }
+        if (persistShortcuts()) {
+          resetShortcutForm();
+          shortcutPage = 1;
+          renderShortcuts();
+        }
+      });
+
+      document.getElementById("cancel-shortcut").addEventListener("click", resetShortcutForm);
+      shortcutRows.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-action]");
+        if (!button) return;
+        const item = shortcuts.find((shortcut) => shortcut.id === button.dataset.id);
+        if (!item) return;
+        if (button.dataset.action === "run") {
+          if (socket?.readyState !== WebSocket.OPEN) {
+            setToolStatus(shortcutStatus, "Connecte le terminal avant d’exécuter un raccourci.", "error");
+            return;
+          }
+          socket.send(new TextEncoder().encode(`${item.command}\r`));
+          term.focus();
+          setToolStatus(shortcutStatus, `Commande envoyée : ${item.name}`, "success");
+        } else if (button.dataset.action === "edit") {
+          editingShortcutId = item.id;
+          document.getElementById("shortcut-name").value = item.name;
+          document.getElementById("shortcut-command").value = item.command;
+          document.getElementById("save-shortcut").textContent = "Enregistrer";
+          document.getElementById("cancel-shortcut").hidden = false;
+          document.getElementById("shortcut-name").focus();
+        } else if (button.dataset.action === "delete") {
+          shortcuts = shortcuts.filter((shortcut) => shortcut.id !== item.id);
+          if (persistShortcuts()) {
+            setToolStatus(shortcutStatus, "Raccourci supprimé.", "success");
+            renderShortcuts();
+          }
+        }
+      });
+      shortcutSearch.addEventListener("input", () => {
+        shortcutPage = 1;
+        renderShortcuts();
+      });
+      document.getElementById("shortcuts-previous").addEventListener("click", () => {
+        shortcutPage = Math.max(1, shortcutPage - 1);
+        renderShortcuts();
+      });
+      document.getElementById("shortcuts-next").addEventListener("click", () => {
+        shortcutPage += 1;
+        renderShortcuts();
+      });
+
+      let agentStates = {};
+      let installationStates = {};
+      let installationPollTimer;
+      let installationPollRunning = false;
+
+      function renderInstallationStates(nextStates) {
+        installationStates = { ...installationStates, ...nextStates };
+        let hasRunningInstall = false;
+        for (const button of document.querySelectorAll(".install-agent")) {
+          const name = button.dataset.agent;
+          const launchButton = document.querySelector(`.launch-agent[data-agent="${name}"]`);
+          const statusLabel = document.querySelector(`[data-agent-status="${name}"]`);
+          const progress = document.querySelector(`[data-agent-progress="${name}"]`);
+          const progressFill = progress.firstElementChild;
+          const installation = installationStates[name] || { state: "idle" };
+          const installed = Boolean(agentStates[name]);
+          progress.dataset.active = String(installation.state === "running");
+          progress.dataset.indeterminate = String(installation.state === "running" && installation.progress == null);
+          progressFill.style.width = Number.isFinite(installation.progress) ? `${installation.progress}%` : "0%";
+          if (Number.isFinite(installation.progress)) {
+            progress.setAttribute("aria-valuenow", String(installation.progress));
+            progress.setAttribute("aria-valuetext", installation.message || "Installation en cours");
+          } else {
+            progress.removeAttribute("aria-valuenow");
+            progress.setAttribute("aria-valuetext", installation.message || "Installation en cours");
+          }
+
+          if (installation.state === "running") {
+            hasRunningInstall = true;
+            button.disabled = true;
+            button.textContent = "En cours…";
+            launchButton.hidden = true;
+            statusLabel.textContent = installation.message || "Installation en cours…";
+            statusLabel.dataset.state = "";
+          } else if (installation.state === "completed" || installed) {
+            button.disabled = true;
+            button.textContent = "Installé";
+            launchButton.hidden = false;
+            launchButton.textContent = "Lancer";
+            statusLabel.textContent = installation.state === "completed"
+              ? installation.message
+              : "Installé — prêt à lancer dans un nouvel onglet du terminal.";
+            statusLabel.dataset.state = "installed";
+          } else if (installation.state === "failed") {
+            button.disabled = false;
+            button.textContent = "Réessayer";
+            launchButton.hidden = true;
+            statusLabel.textContent = installation.error || installation.message || "Échec de l’installation.";
+            statusLabel.dataset.state = "error";
+          } else {
+            button.disabled = socket?.readyState !== WebSocket.OPEN;
+            button.textContent = button.disabled ? "Connecter" : "Installer";
+            launchButton.hidden = true;
+            statusLabel.textContent = installed ? "Installé" : "Non installé";
+            statusLabel.dataset.state = installed ? "installed" : "";
+          }
+        }
+
+        if (hasRunningInstall && !installationPollTimer) {
+          installationPollTimer = setInterval(refreshInstallationStates, 1000);
+        } else if (!hasRunningInstall && installationPollTimer) {
+          clearInterval(installationPollTimer);
+          installationPollTimer = undefined;
+        }
+      }
+
+      async function refreshInstallationStates() {
+        if (installationPollRunning || socket?.readyState !== WebSocket.OPEN) return;
+        installationPollRunning = true;
+        try {
+          const sessionKey = keyInput.value.trim();
+          const response = await fetch(`/api/session/${encodeURIComponent(sessionKey)}/agents/installations`);
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || `Erreur ${response.status}`);
+          renderInstallationStates(result.installations);
+        } catch (error) {
+          setToolStatus(document.getElementById("agents-status"), error.message, "error");
+        } finally {
+          installationPollRunning = false;
+        }
+      }
+
+      async function refreshAgentStatus() {
+        const agentButtons = [...document.querySelectorAll(".install-agent")];
+        const sessionKey = keyInput.value.trim();
+        if (!sessionKey || socket?.readyState !== WebSocket.OPEN) {
+          setToolStatus(document.getElementById("agents-status"), "Connecte le terminal avant de vérifier les installations.", "error");
+          agentButtons.forEach((button) => {
+            button.disabled = true;
+            button.textContent = "Connecter";
+          });
+          return;
+        }
+
+        setToolStatus(document.getElementById("agents-status"), "Vérification des outils dans le conteneur…");
+        agentButtons.forEach((button) => {
+          button.disabled = true;
+          button.textContent = "Vérification…";
+        });
+        try {
+          const response = await fetch(`/api/session/${encodeURIComponent(sessionKey)}/agents`);
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || `Erreur ${response.status}`);
+          agentStates = result.agents;
+          renderInstallationStates(result.installations);
+          setToolStatus(document.getElementById("agents-status"), "État des outils mis à jour.", "success");
+        } catch (error) {
+          setToolStatus(document.getElementById("agents-status"), error.message, "error");
+          agentButtons.forEach((button) => {
+            button.disabled = false;
+            button.textContent = "Réessayer";
+          });
+        }
+      }
+
+      document.querySelectorAll(".install-agent").forEach((button) => {
+        button.addEventListener("click", async () => {
+          const sessionKey = keyInput.value.trim();
+          const toolName = button.dataset.agent;
+          const launchButton = document.querySelector(`.launch-agent[data-agent="${toolName}"]`);
+          button.disabled = true;
+          launchButton.hidden = true;
+          setToolStatus(document.getElementById("agents-status"), `Installation de ${toolName} en cours…`);
+          try {
+            const response = await fetch(`/api/session/${encodeURIComponent(sessionKey)}/agents/${encodeURIComponent(toolName)}/install`, { method: "POST" });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || `Erreur ${response.status}`);
+            renderInstallationStates({ [toolName]: result.installation });
+            await refreshInstallationStates();
+          } catch (error) {
+            renderInstallationStates({
+              [toolName]: { state: "failed", error: error.message, message: "Échec de l’installation." }
+            });
+            button.disabled = false;
+            button.textContent = "Réessayer";
+            setToolStatus(document.getElementById("agents-status"), error.message, "error");
+          }
+        });
+      });
+
+      document.querySelectorAll(".launch-agent").forEach((button) => {
+        button.addEventListener("click", async () => {
+          const sessionKey = keyInput.value.trim();
+          const toolName = button.dataset.agent;
+          button.disabled = true;
+          setToolStatus(document.getElementById("agents-status"), `Ouverture de ${toolName} dans un nouvel onglet du terminal…`);
+          try {
+            const response = await fetch(`/api/session/${encodeURIComponent(sessionKey)}/agents/${encodeURIComponent(toolName)}/launch`, { method: "POST" });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || `Erreur ${response.status}`);
+            if (!await connectSession(true)) throw new Error("Impossible de rétablir l’affichage du terminal.");
+            setToolStatus(document.getElementById("agents-status"), `${result.command} est lancé dans un nouvel onglet du terminal.`, "success");
+          } catch (error) {
+            setToolStatus(document.getElementById("agents-status"), error.message, "error");
+          } finally {
+            button.disabled = false;
+          }
+        });
+      });
+
+      function selectToolsTab(tabName) {
+        const shortcutsSelected = tabName === "shortcuts";
+        document.getElementById("shortcuts-tab").setAttribute("aria-selected", String(shortcutsSelected));
+        document.getElementById("agents-tab").setAttribute("aria-selected", String(!shortcutsSelected));
+        document.getElementById("shortcuts-panel").hidden = !shortcutsSelected;
+        document.getElementById("agents-panel").hidden = shortcutsSelected;
+        if (!shortcutsSelected) refreshAgentStatus();
+      }
+
+      openToolsButton.addEventListener("click", () => {
+        openToolsButton.setAttribute("aria-expanded", "true");
+        toolsDialog.showModal();
+        renderShortcuts();
+        selectToolsTab("shortcuts");
+      });
+      document.getElementById("close-tools").addEventListener("click", () => toolsDialog.close());
+      toolsDialog.addEventListener("close", () => openToolsButton.setAttribute("aria-expanded", "false"));
+      toolsDialog.addEventListener("click", (event) => {
+        if (event.target === toolsDialog) toolsDialog.close();
+      });
+      document.getElementById("shortcuts-tab").addEventListener("click", () => selectToolsTab("shortcuts"));
+      document.getElementById("agents-tab").addEventListener("click", () => selectToolsTab("agents"));
+      renderShortcuts();
 
       requestAnimationFrame(() => {
         fit();

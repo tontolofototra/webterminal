@@ -29,6 +29,85 @@ const feedbackUpload = multer({
 });
 const MAX_DOCKER_FRAME_SIZE = 16 * 1024 * 1024;
 const MAX_COMMAND_OUTPUT = 512 * 1024;
+const aiInstallations = new Map();
+const NODE_RUNTIME_SETUP = `set -e; node_major=$(node -p 'Number(process.versions.node.split(".")[0])' 2>/dev/null || echo 0); if [ "$node_major" -lt 20 ] || ! command -v npm >/dev/null 2>&1; then apt-get update && apt-get install -y ca-certificates curl gnupg && install -d -m 755 /etc/apt/keyrings && curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key -o /tmp/nodesource-repo.gpg.key && gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg /tmp/nodesource-repo.gpg.key && rm -f /tmp/nodesource-repo.gpg.key && printf '%s\\n' 'deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_22.x nodistro main' > /etc/apt/sources.list.d/nodesource.list && apt-get update && apt-get install -y nodejs; fi;`;
+const AI_CLI_INSTALLERS = Object.freeze({
+  claude: {
+    command: `if ! command -v claude >/dev/null 2>&1 && [ ! -x /root/.local/bin/claude ]; then curl -fsSL https://claude.ai/install.sh -o /tmp/webterminal-claude-install.sh && bash /tmp/webterminal-claude-install.sh; result=$?; rm -f /tmp/webterminal-claude-install.sh; [ "$result" -eq 0 ] || exit "$result"; fi; export PATH="/root/.local/bin:$HOME/.local/bin:$PATH"; if [ -x /root/.local/bin/claude ]; then ln -sf /root/.local/bin/claude /usr/local/bin/claude; fi; claude --version`,
+    launchCommand: "claude",
+    statusCommand: `command -v claude >/dev/null 2>&1 || [ -x /root/.local/bin/claude ]`
+  },
+  codex: {
+    command: `if ! command -v codex >/dev/null 2>&1 && [ ! -x /root/.local/bin/codex ]; then curl -fsSL https://chatgpt.com/codex/install.sh -o /tmp/webterminal-codex-install.sh && sh /tmp/webterminal-codex-install.sh; result=$?; rm -f /tmp/webterminal-codex-install.sh; [ "$result" -eq 0 ] || exit "$result"; fi; export PATH="/root/.local/bin:$HOME/.local/bin:$PATH"; if [ -x /root/.local/bin/codex ]; then ln -sf /root/.local/bin/codex /usr/local/bin/codex; fi; codex --version`,
+    launchCommand: "codex",
+    statusCommand: `command -v codex >/dev/null 2>&1 || [ -x /root/.local/bin/codex ]`
+  },
+  gemini: {
+    command: `if ! command -v gemini >/dev/null 2>&1; then ${NODE_RUNTIME_SETUP} npm install -g @google/gemini-cli; else printf 'Gemini CLI is already installed.\\n'; fi; gemini --version`,
+    launchCommand: "gemini",
+    statusCommand: "command -v gemini >/dev/null 2>&1"
+  },
+  mistral: {
+    command: `if ! command -v vibe >/dev/null 2>&1 && [ ! -x /root/.local/bin/vibe ]; then curl -fsSL https://mistral.ai/vibe/install.sh -o /tmp/webterminal-vibe-install.sh && bash /tmp/webterminal-vibe-install.sh; result=$?; rm -f /tmp/webterminal-vibe-install.sh; [ "$result" -eq 0 ] || exit "$result"; fi; export PATH="/root/.local/bin:$HOME/.local/bin:$PATH"; if [ -x /root/.local/bin/vibe ]; then ln -sf /root/.local/bin/vibe /usr/local/bin/vibe; fi; vibe --version`,
+    launchCommand: "vibe",
+    statusCommand: `command -v vibe >/dev/null 2>&1 || [ -x /root/.local/bin/vibe ]`
+  }
+});
+
+async function launchAiAgent(container, agent) {
+  const command = `set -e; window_index=$(tmux new-window -d -P -F '#{window_index}' -t main -n "webterminal-${agent.launchCommand}-$(date +%s)" -c /root ${agent.launchCommand}); tmux select-window -t "main:$window_index"`;
+  await runContainerCommand(container, command);
+}
+
+function aiInstallationKey(sessionKey, agentName) {
+  return JSON.stringify([sessionKey, agentName]);
+}
+
+function updateAiInstallationProgress(job, chunk) {
+  const text = `${job.pendingOutput}${chunk.toString("utf8")}`.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "");
+  const lines = text.split(/[\r\n]/);
+  job.pendingOutput = lines.pop().slice(-512);
+  const recentLines = [...lines, job.pendingOutput].filter(Boolean);
+
+  for (const line of recentLines) {
+    const percentage = line.match(/\b(\d{1,3})\s*%/);
+    if (percentage) {
+      job.progress = Math.max(job.progress ?? 0, Math.min(99, Number(percentage[1])));
+      job.message = `Progression détectée : ${job.progress}%`;
+      job.updatedAt = new Date().toISOString();
+      continue;
+    }
+
+    if (/\b(download|downloading|fetch|retriev|pull)\b/i.test(line)) {
+      job.message = "Téléchargement des fichiers…";
+    } else if (/\b(unpack|extract|building|compile|compil)\b/i.test(line)) {
+      job.message = "Préparation des fichiers…";
+    } else if (/\b(install|installing|installation|added|reify|linking)\b/i.test(line)) {
+      job.message = "Installation des paquets…";
+    } else if (/\b(verify|verifying|checking|setup|configur)\b/i.test(line)) {
+      job.message = "Configuration et vérification…";
+    } else {
+      continue;
+    }
+    job.updatedAt = new Date().toISOString();
+  }
+}
+
+function getAiInstallationSnapshot(sessionKey) {
+  return Object.fromEntries(Object.keys(AI_CLI_INSTALLERS).map((name) => {
+    const job = aiInstallations.get(aiInstallationKey(sessionKey, name));
+    return [name, job
+      ? {
+          state: job.state,
+          progress: job.progress,
+          message: job.message,
+          startedAt: job.startedAt,
+          updatedAt: job.updatedAt,
+          error: job.error
+        }
+      : { state: "idle", progress: null, message: "", error: null }];
+  }));
+}
 
 function readDockerFrames(state, chunk) {
   state.buffer = Buffer.concat([state.buffer, chunk]);
@@ -46,7 +125,7 @@ function readDockerFrames(state, chunk) {
   return frames;
 }
 
-async function runContainerCommand(container, command) {
+async function runContainerCommand(container, command, onOutput) {
   const exec = await container.exec({
     Cmd: ["sh", "-lc", command],
     AttachStdout: true,
@@ -60,6 +139,7 @@ async function runContainerCommand(container, command) {
   let outputBytes = 0;
   for await (const chunk of stream) {
     for (const frame of readDockerFrames(frameState, chunk)) {
+      if (onOutput) onOutput(frame);
       if (outputBytes < MAX_COMMAND_OUTPUT) {
         const captured = frame.subarray(0, MAX_COMMAND_OUTPUT - outputBytes);
         output.push(captured);
@@ -281,6 +361,139 @@ app.post("/api/session/:key", async (req, res) => {
   }
 });
 
+app.get("/api/session/:key/agents", async (req, res) => {
+  const key = req.params.key.trim();
+  const container = sessions.get(key);
+  if (!container) {
+    res.status(404).json({ error: "Connecte d’abord la session terminal." });
+    return;
+  }
+
+  try {
+    const agents = {};
+    for (const [name, agent] of Object.entries(AI_CLI_INSTALLERS)) {
+      const job = aiInstallations.get(aiInstallationKey(key, name));
+      if (job?.state === "running") {
+        agents[name] = false;
+      } else {
+        const output = await runContainerCommand(container, agent.statusCommand + " && printf installed || printf missing");
+        agents[name] = output.trim() === "installed";
+      }
+    }
+    res.json({ agents, installations: getAiInstallationSnapshot(key) });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/session/:key/agents/installations", (req, res) => {
+  const key = req.params.key.trim();
+  if (!sessions.has(key)) {
+    res.status(404).json({ error: "Connecte d’abord la session terminal." });
+    return;
+  }
+  res.json({ installations: getAiInstallationSnapshot(key) });
+});
+
+app.post("/api/session/:key/agents/:name/install", async (req, res) => {
+  const key = req.params.key.trim();
+  const container = sessions.get(key);
+  if (!container) {
+    res.status(404).json({ error: "Connecte d’abord la session terminal." });
+    return;
+  }
+
+  const agent = AI_CLI_INSTALLERS[req.params.name];
+  if (!agent) {
+    res.status(404).json({ error: "Outil IA non pris en charge." });
+    return;
+  }
+
+  const installationKey = aiInstallationKey(key, req.params.name);
+  const activeJob = aiInstallations.get(installationKey);
+  if (activeJob?.state === "running") {
+    res.status(202).json({ installation: getAiInstallationSnapshot(key)[req.params.name] });
+    return;
+  }
+
+  const job = {
+    state: "running",
+    progress: null,
+    message: "Vérification de l’installation…",
+    pendingOutput: "",
+    startedAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  aiInstallations.set(installationKey, job);
+
+  void (async () => {
+    const installed = await runContainerCommand(
+      container,
+      agent.statusCommand + " && printf installed || printf missing"
+    );
+    if (installed.trim() === "installed") {
+      await launchAiAgent(container, agent);
+      job.state = "completed";
+      job.progress = 100;
+      job.message = `Déjà installé et lancé dans le terminal (${agent.launchCommand}).`;
+      job.updatedAt = new Date().toISOString();
+      return;
+    }
+
+    job.message = "Démarrage de l’installateur…";
+    job.updatedAt = new Date().toISOString();
+    await runContainerCommand(container, agent.command, (chunk) => updateAiInstallationProgress(job, chunk));
+    await launchAiAgent(container, agent);
+    job.state = "completed";
+    job.progress = 100;
+    job.message = `Installé et lancé dans le terminal (${agent.launchCommand}).`;
+    job.updatedAt = new Date().toISOString();
+  })().catch((error) => {
+    job.state = "failed";
+    job.message = "Échec de l’installation.";
+    job.error = error.message.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "").slice(0, 500);
+    job.updatedAt = new Date().toISOString();
+  });
+
+  res.status(202).json({ installation: getAiInstallationSnapshot(key)[req.params.name] });
+});
+
+app.post("/api/session/:key/agents/:name/launch", async (req, res) => {
+  const key = req.params.key.trim();
+  const container = sessions.get(key);
+  if (!container) {
+    res.status(404).json({ error: "Connecte d’abord la session terminal." });
+    return;
+  }
+
+  const agent = AI_CLI_INSTALLERS[req.params.name];
+  if (!agent) {
+    res.status(404).json({ error: "Outil IA non pris en charge." });
+    return;
+  }
+
+  const activeJob = aiInstallations.get(aiInstallationKey(key, req.params.name));
+  if (activeJob?.state === "running") {
+    res.status(409).json({ error: "Attends la fin de l’installation avant de lancer cet agent." });
+    return;
+  }
+
+  try {
+    const installed = await runContainerCommand(
+      container,
+      agent.statusCommand + " && printf installed || printf missing"
+    );
+    if (installed.trim() !== "installed") {
+      res.status(409).json({ error: `${agent.launchCommand} n’est pas installé.` });
+      return;
+    }
+    await launchAiAgent(container, agent);
+    res.json({ launched: true, command: agent.launchCommand });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 async function buildImage() {
   const stream = await docker.buildImage(
     tar.pack(__dirname, { entries: ["Dockerfile"] }),
@@ -390,10 +603,15 @@ wss.on("connection", async (socket, request) => {
             if (Number.isInteger(cols) && Number.isInteger(rows)) {
               await resizeTerminal(cols, rows);
             }
-            const screen = await runContainerCommand(container, "tmux capture-pane -e -p -t main:0.0");
+            const activePane = (await runContainerCommand(
+              container,
+              "tmux display-message -p -t main '#{pane_id}'"
+            )).trim();
+            if (!/^%\d+$/.test(activePane)) throw new Error("Impossible de trouver le panneau actif du terminal.");
+            const screen = await runContainerCommand(container, `tmux capture-pane -e -p -t '${activePane}'`);
             const cursor = await runContainerCommand(
               container,
-              "tmux display-message -p -t main:0.0 '#{cursor_x},#{cursor_y}'"
+              `tmux display-message -p -t '${activePane}' '#{cursor_x},#{cursor_y}'`
             );
             const position = /^(\d+),(\d+)$/.exec(cursor.trim());
             if (!screen || !position) throw new Error("Impossible de restaurer l’écran du terminal.");

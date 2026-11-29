@@ -21,6 +21,16 @@ tournent dans un conteneur Docker.
 - Session Ubuntu isolée par clé et conservée dans un conteneur Docker.
 - Reconnexion au terminal `tmux` `main` après rechargement de la page ou
   redémarrage du serveur web.
+- Menu hamburger avec gestion paginée et recherche floue de raccourcis shell
+  personnalisés, enregistrés dans le navigateur.
+- Barre de touches rapides du terminal, défilable sur mobile et configurable :
+  flèches, Ctrl, Alt, Tab, Entrée, touches de contrôle et presse-papiers.
+- Installation en un clic de Claude Code, OpenAI Codex, Gemini CLI et Mistral
+  Vibe dans le conteneur Ubuntu, avec état et progression conservés si le menu
+  est fermé; une installation déjà en cours ne peut pas être relancée. Une fois
+  l’installation réussie, l’agent démarre dans un nouvel onglet tmux que le
+  terminal sélectionne automatiquement et auquel il se reconnecte, sans
+  interrompre le shell actuel. Le bouton **Lancer** permet de le rouvrir.
 - Envoi d’un feedback avec une capture d’écran.
 - Dans Codespaces, bouton **SSH hôte** pour ouvrir un shell du compte
   `codespace` depuis le conteneur du terminal.
@@ -51,6 +61,27 @@ La première initialisation construit l’image `webterminal-ubuntu:24.04`.
 L’interface ouvre par défaut la session nommée `demo` ; une autre clé peut
 être saisie dans le champ de session.
 
+## Raccourcis et outils IA
+
+Ouvre le menu hamburger en haut à droite, puis :
+
+- **Raccourcis** : ajoute, modifie, supprime et exécute tes commandes
+  personnalisées. La liste est recherchable (y compris avec une recherche
+  approximative), paginée et enregistrée dans le stockage local du navigateur.
+  Elle n’est pas partagée entre appareils ou navigateurs. Les commandes sont
+  exécutées dans le terminal de la session connectée.
+- **Agents IA** : vérifie si Claude Code, OpenAI Codex, Gemini CLI ou Mistral
+  Vibe est présent dans le conteneur. Le bouton **Installer** ne lance
+l’installation que s’il manque. Gemini utilise le paquet npm officiel; Codex,
+Claude Code et Mistral Vibe utilisent leurs installateurs officiels.
+  Les CLI peuvent demander ensuite leur propre connexion, abonnement ou clé API;
+  Webterminal ne collecte pas ces identifiants.
+
+Gemini nécessite Node.js 20 ou plus récent. Si nécessaire, son installation
+ajoute Node.js 22 depuis le dépôt NodeSource. Tous les outils
+installés et leurs fichiers restent dans le conteneur de la session; supprimer
+ce conteneur les supprime aussi.
+
 ## Connexion SSH à l’hôte Codespace
 
 Le bouton **SSH hôte** utilise cette commande depuis le conteneur :
@@ -78,6 +109,10 @@ Windows, macOS ou Linux distant.
 
 - Ce POC ne fournit pas d’authentification applicative. Ne l’exposez pas à un
   réseau public ou à des utilisateurs non fiables.
+- Les commandes personnalisées et les agents IA s’exécutent dans le conteneur
+  avec les privilèges `root`. N’ajoute que des commandes de confiance. Les
+  installateurs téléchargent les outils depuis leurs sources officielles et
+  nécessitent une connexion Internet.
 - L’accès au démon Docker donne au serveur des privilèges importants sur son
   hôte. N’exécutez le serveur qu’avec un accès Docker de confiance.
 - Le bouton SSH accorde aux clés des conteneurs un accès shell au compte
