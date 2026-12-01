@@ -94,6 +94,38 @@ Windows, macOS ou Linux distant.
 - Dockerode pour gérer les conteneurs Ubuntu.
 - xterm.js et son module fit pour l’émulation du terminal dans le navigateur.
 
+## Mode local (sans Docker)
+
+Quand le demon Docker est injoignable, le serveur bascule automatiquement en
+**mode local** : le shell est fourni par `tmux` dans un pseudo-terminal natif,
+au lieu d'un conteneur Docker. Le front-end (xterm.js + WebSocket) est inchange.
+
+```sh
+npm install
+npm start          # detection automatique : Docker si disponible, sinon mode local
+PORT=3001 npm start
+```
+
+Forcer un mode :
+
+```sh
+WEBTERMINAL_MODE=local npm start
+WEBTERMINAL_MODE=docker npm start
+```
+
+En mode local :
+
+- les sessions sont des sessions `tmux` (socket dedie `-L webterminal`), donc
+  elles survivent au redemarrage du serveur web ;
+- le redimensionnement de la fenetre est applique via `TIOCSWINSZ` sur le PTY ;
+- le bouton **SSH hote** est masque (il depend du conteneur et de la cle
+  generee par le serveur) ;
+- il n'y a **aucun isolateur** : le shell s'execute avec les droits de
+  l'utilisateur qui lance le serveur.
+
+Le pont PTY utilise en mode local est `pty-bridge.py` (Python 3, sans
+dependance native).
+
 ## Licence
 
-Ce projet est distribué sous licence [MIT](./LICENSE).
+Ce projet est distribue sous licence [MIT](./LICENSE).

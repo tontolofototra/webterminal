@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import express from "express";
 import Docker from "dockerode";
 import { randomUUID } from "node:crypto";
@@ -13,6 +14,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const docker = new Docker();
 const sessions = new Map();
+const LOCAL_TMUX_SOCKET = "webterminal";
+const LOCAL_BRIDGE = path.join(__dirname, "pty-bridge.py");
+let mode = "auto";
 const MAX_QUEUED_OUTPUT = 2 * 1024 * 1024;
 const MAX_SOCKET_BUFFER = 256 * 1024;
 const RESUME_STREAM_AT = 128 * 1024;
@@ -227,10 +231,64 @@ app.post("/api/feedback", (req, res, next) => {
   res.status(201).json({ id, message: "Feedback reçu. Préviens l’assistant dans le chat pour qu’il examine la capture." });
 });
 
+function sanitizeSessionKey(key) {
+  return key.replace(/[^a-zA-Z0-9_.-]/g, "-").slice(0, 64) || "session";
+}
+
+function tmux(args) {
+  return new Promise((resolve) => {
+    const child = spawn("tmux", ["-L", LOCAL_TMUX_SOCKET, ...args], {
+      stdio: ["ignore", "pipe", "pipe"]
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (chunk) => { stdout += chunk.toString(); });
+    child.stderr.on("data", (chunk) => { stderr += chunk.toString(); });
+    child.on("error", (error) => resolve({ code: 1, stdout, stderr: error.message }));
+    child.on("close", (code) => resolve({ code: code ?? 1, stdout, stderr }));
+  });
+}
+
+async function ensureLocalSession(key) {
+  const name = sanitizeSessionKey(key);
+  const existing = await tmux(["has-session", "-t", name]);
+  if (existing.code !== 0) {
+    const created = await tmux(["new-session", "-d", "-s", name, "bash --login -i"]);
+    if (created.code !== 0) {
+      throw new Error(created.stderr.trim() || "Impossible de creer la session tmux.");
+    }
+  }
+  await tmux(["set-option", "-t", name, "status", "off"]);
+  await tmux(["set-option", "-g", "status", "off"]);
+  return name;
+}
+
+async function detectMode() {
+  const requested = (process.env.WEBTERMINAL_MODE || "auto").toLowerCase();
+  if (requested === "local") return "local";
+  if (requested === "docker") return "docker";
+  try {
+    await docker.ping();
+    return "docker";
+  } catch {
+    return "local";
+  }
+}
+
 app.post("/api/session/:key", async (req, res) => {
   const key = req.params.key.trim();
   if (!key || key.length > 128) {
     res.status(400).json({ error: "Invalid session key" });
+    return;
+  }
+
+  if (mode === "local") {
+    try {
+      const name = await ensureLocalSession(key);
+      res.json({ key, exists: true, session: name, mode: "local" });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
     return;
   }
 
@@ -299,6 +357,87 @@ async function ensureImage() {
   }
 }
 
+function attachLocalSession(socket, connectionUrl, key) {
+  const requestedCols = Number(connectionUrl.searchParams.get("cols"));
+  const requestedRows = Number(connectionUrl.searchParams.get("rows"));
+  const cols = Number.isInteger(requestedCols) ? Math.max(20, Math.min(requestedCols, 500)) : 120;
+  const rows = Number.isInteger(requestedRows) ? Math.max(5, Math.min(requestedRows, 200)) : 30;
+  const name = sanitizeSessionKey(key);
+
+  const child = spawn("python3", [LOCAL_BRIDGE, name, String(cols), String(rows)], {
+    stdio: ["pipe", "pipe", "pipe", "pipe"]
+  });
+
+  const sendControl = (message) => {
+    if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
+  };
+
+  let readySent = false;
+  let streamPaused = false;
+
+  child.stdout.on("data", (chunk) => {
+    if (socket.readyState !== socket.OPEN) return;
+    if (!readySent) {
+      readySent = true;
+      sendControl({ type: "ready" });
+    }
+    socket.send(chunk, { binary: true }, (error) => {
+      if (error) socket.close(1011, "Terminal output could not be sent");
+    });
+  });
+
+  child.stderr.on("data", (chunk) => {
+    const text = chunk.toString().trim();
+    if (text) sendControl({ type: "error", message: text });
+  });
+
+  child.on("error", (error) => {
+    sendControl({ type: "error", message: error.message });
+    socket.close(1011, "Terminal unavailable");
+  });
+
+  child.on("exit", (code) => {
+    if (socket.readyState === socket.OPEN) {
+      socket.close(1000, "Session terminee (" + (code ?? 0) + ")");
+    }
+  });
+
+  socket.on("message", (data, isBinary) => {
+    if (isBinary) {
+      if (child.stdin.writable) child.stdin.write(data);
+      return;
+    }
+    try {
+      const message = JSON.parse(data.toString());
+      if (message.type === "resize") {
+        const nextCols = Number(message.cols);
+        const nextRows = Number(message.rows);
+        if (!Number.isInteger(nextCols) || !Number.isInteger(nextRows)) return;
+        const payload = JSON.stringify({
+          type: "resize",
+          cols: Math.max(20, Math.min(nextCols, 500)),
+          rows: Math.max(5, Math.min(nextRows, 200))
+        }) + "\n";
+        if (child.stdio[3] && child.stdio[3].writable) child.stdio[3].write(payload);
+      } else if (message.type === "flow") {
+        if (message.paused && !streamPaused) {
+          streamPaused = true;
+          child.stdout.pause();
+        } else if (!message.paused && streamPaused) {
+          streamPaused = false;
+          child.stdout.resume();
+        }
+      }
+    } catch {
+      sendControl({ type: "error", message: "Message de controle invalide" });
+    }
+  });
+
+  socket.on("close", () => {
+    if (!child.killed) child.kill("SIGKILL");
+  });
+}
+
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: "/ws" });
 
@@ -307,6 +446,11 @@ wss.on("connection", async (socket, request) => {
   const key = connectionUrl.searchParams.get("session");
   if (!key) {
     socket.close(1008, "Missing session");
+    return;
+  }
+
+  if (mode === "local") {
+    attachLocalSession(socket, connectionUrl, key);
     return;
   }
 
@@ -476,8 +620,13 @@ wss.on("connection", async (socket, request) => {
 });
 
 await mkdir(FEEDBACK_DIR, { recursive: true });
-await ensureImage();
+mode = await detectMode();
+if (mode === "docker") {
+  await ensureImage();
+} else {
+  console.log("Mode local : Docker indisponible, le shell est servi par tmux en natif.");
+}
 const port = Number(process.env.PORT || 3000);
 server.listen(port, "0.0.0.0", () => {
-  console.log(`Web terminal listening on port ${port}`);
+  console.log(`Web terminal listening on port ${port} (mode: ${mode})`);
 });
