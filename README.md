@@ -1,26 +1,27 @@
-# Webterminal 1.1.0
+# Webterminal 1.2.0
 
-Webterminal fournit un terminal Ubuntu persistant dans le navigateur.
-L’interface utilise xterm.js et WebSocket ; le terminal et sa session Bash
-tournent dans un conteneur Docker.
+Webterminal fournit un terminal dans le navigateur avec deux modes : un
+environnement Ubuntu isolé par Docker, ou un shell natif sur la machine qui
+exécute le serveur. L’interface utilise xterm.js et WebSocket.
 
 ## Logo
 
 ![Logo Webterminal](./assets/webterminal-logo.png)
 
-[Télécharger le logo PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.1.0/webterminal-logo.png)
+[Télécharger le logo PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.2.0/webterminal-logo.png)
 
 ## Miniature
 
 ![Miniature Webterminal](./assets/webterminal-producthunt.png)
 
-[Télécharger la miniature PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.1.0/webterminal-producthunt.png)
+[Télécharger la miniature PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.2.0/webterminal-producthunt.png)
 
 ## Fonctionnalités
 
-- Session Ubuntu isolée par clé et conservée dans un conteneur Docker.
-- Reconnexion au terminal `tmux` `main` après rechargement de la page ou
-  redémarrage du serveur web.
+- Deux modes d’exécution : Docker (mode par défaut) ou shell natif sans Docker.
+- En mode Docker, session Ubuntu isolée par clé et conservée dans un conteneur.
+- En mode Docker, reconnexion au terminal `tmux` `main` après rechargement de
+  la page ou redémarrage du serveur web.
 - Sélecteur de sessions avec recherche floue, navigation clavier et historique
   local des 50 dernières clés utilisées dans ce navigateur.
 - Menu hamburger avec accès aux agents IA installables dans le conteneur.
@@ -41,13 +42,16 @@ tournent dans un conteneur Docker.
 ## Prérequis
 
 - Node.js et npm.
-- Docker Engine accessible par le compte qui lance le serveur.
+- Pour le mode Docker (par défaut) : Docker Engine accessible par le compte qui
+  lance le serveur.
+- Pour le mode natif : Node.js 20 ou plus récent et un shell installé. `node-pty`
+  utilise un binaire précompilé si disponible; sinon, l’installation peut
+  nécessiter Python, `make` et un compilateur C++.
 - Pour **SSH hôte** dans Codespaces : un hôte Codespace avec `sshd` accessible
   sur le port `2222` et un réseau Docker permettant au conteneur de le joindre.
 
-Le serveur utilise Docker pour construire l’image Ubuntu et gérer les
-conteneurs. Il doit pouvoir communiquer avec le démon Docker (habituellement
-via `/var/run/docker.sock`).
+Le mode Docker utilise le démon Docker (habituellement
+`/var/run/docker.sock`) pour construire l’image Ubuntu et gérer les conteneurs.
 
 ## Démarrage
 
@@ -63,6 +67,36 @@ transférer le port utilisé et accéder à l’URL proposée par Codespaces.
 La première initialisation construit l’image `webterminal-ubuntu:24.04`.
 L’interface ouvre par défaut la session nommée `demo` ; une autre clé peut
 être saisie dans le champ de session.
+
+## Installation native (sans Docker)
+
+Ce mode lance le shell de l’utilisateur courant directement sur la machine
+hôte. Il ne construit pas d’image et ne nécessite pas de démon Docker.
+
+```sh
+npm install
+npm run start:native
+```
+
+Ouvre ensuite <http://127.0.0.1:3001>. Le port peut être remplacé avec
+`WEBTERMINAL_NATIVE_PORT`. Le serveur reste lié à `127.0.0.1` et refuse les
+requêtes ayant un hôte ou une origine différents. Utilise ce mode uniquement
+depuis un navigateur exécuté sur la même machine; ne place pas le service
+derrière un proxy, ne transfère pas ce port et ne l’expose pas à d’autres
+machines (notamment via un port Codespaces).
+
+Le shell démarre dans le dossier personnel de l’utilisateur. Les processus de
+terminal restent actifs après le rechargement de la page, mais seulement tant
+que le serveur fonctionne; leur historique récent est rejoué à la reconnexion.
+Le mode natif limite à 10 le nombre de sessions actives. Les agents IA
+installables, l’API d’exécution, le feedback et le bouton SSH hôte restent
+disponibles uniquement en mode Docker.
+
+**Sécurité :** le shell natif possède les droits complets du compte qui lance
+Webterminal. Une commande saisie dans le terminal peut lire, modifier ou
+supprimer tout ce à quoi ce compte a accès. La liaison locale réduit l’accès
+réseau, mais ne constitue pas un bac à sable ni une protection contre les
+logiciels malveillants déjà exécutés sur la machine.
 
 ## Outils IA et API terminal
 

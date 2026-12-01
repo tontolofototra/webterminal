@@ -21,6 +21,14 @@
 
       * { box-sizing: border-box; }
       body { min-width: 320px; min-height: 100vh; margin: 0; overflow: hidden; }
+      body[data-runtime="native"] #ssh-host,
+      body[data-runtime="native"] #open-feedback,
+      body[data-runtime="native"] #open-tools,
+      body[data-runtime="native"] #open-api,
+      body[data-runtime="native"] #api-dock,
+      body[data-runtime="native"] #tools-dialog,
+      body[data-runtime="native"] #feedback-dialog,
+      body[data-runtime="native"] .feedback-action { display: none !important; }
       button, input { font: inherit; }
       .topbar {
         position: fixed;
@@ -657,7 +665,7 @@
           </div>
           <div class="runtime">
             <span class="runtime-mark" aria-hidden="true">◉</span>
-            <span>Ubuntu 24.04</span>
+            <span id="runtime-label">Ubuntu 24.04</span>
             <span aria-hidden="true">·</span>
             <span id="status" data-state="connecting">Connexion...</span>
           </div>
@@ -810,6 +818,12 @@
       const status = document.getElementById("status");
       const connectButton = document.getElementById("connect");
       const terminalTitle = document.getElementById("terminal-title");
+      if (document.body.dataset.runtime === "native") {
+        document.title = "Webterminal — Hôte local";
+        document.getElementById("runtime-label").textContent = "Hôte local";
+        document.querySelector(".brand-caption").textContent = "Votre terminal local";
+        document.querySelector(".workspace").setAttribute("aria-label", "Terminal local");
+      }
       const terminalKeybar = document.getElementById("terminal-keybar");
       const keybarStatus = document.getElementById("keybar-status");
       const keybarDialog = document.getElementById("keybar-dialog");

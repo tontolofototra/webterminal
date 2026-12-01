@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.0] - 2026-12-01
+
+### Ajouté
+
+- Mode natif sans Docker avec PTY système, reconnexion à la session pendant
+  l’exécution du serveur et interface réservée à l’accès local.
+- Démarrage natif indépendant via `npm run start:native`, par défaut sur
+  `127.0.0.1:3001`.
+- Documentation des deux modes, de leurs différences et des limites de
+  sécurité du shell hôte.
+
 ## [1.1.0] - 2026-12-01
 
 ### Ajouté
