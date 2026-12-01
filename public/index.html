@@ -21,6 +21,19 @@
 
       * { box-sizing: border-box; }
       body { min-width: 320px; min-height: 100vh; margin: 0; overflow: hidden; }
+      body[data-runtime="native"] #ssh-host,
+      body[data-runtime="native"] #open-feedback,
+      body[data-runtime="native"] #open-tools,
+      body[data-runtime="native"] #open-api,
+      body[data-runtime="native"] #api-dock,
+      body[data-runtime="native"] #tools-dialog,
+      body[data-runtime="native"] #feedback-dialog,
+      body[data-runtime="native"] .feedback-action { display: none !important; }
+      body[data-runtime="local"] #ssh-host,
+      body[data-runtime="local"] #open-tools,
+      body[data-runtime="local"] #open-api,
+      body[data-runtime="local"] #api-dock,
+      body[data-runtime="local"] #tools-dialog { display: none !important; }
       button, input { font: inherit; }
       .topbar {
         position: fixed;
@@ -62,6 +75,43 @@
         background: #111925;
         color: var(--muted);
       }
+      .session-picker { position: relative; flex: none; }
+      .session-options {
+        position: absolute;
+        z-index: 20;
+        top: calc(100% + 8px);
+        left: 0;
+        width: min(340px, calc(100vw - 24px));
+        max-height: min(62dvh, 360px);
+        overflow-y: auto;
+        border: 1px solid rgba(158, 177, 201, .2);
+        border-radius: 12px;
+        background: #101722;
+        box-shadow: 0 18px 55px rgba(0, 0, 0, .55);
+      }
+      .session-options[hidden] { display: none; }
+      .session-option {
+        display: flex;
+        width: 100%;
+        min-height: 48px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 12px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        color: #e4ebf4;
+        cursor: pointer;
+        text-align: left;
+      }
+      .session-option:last-child { border-bottom: 0; }
+      .session-option:hover, .session-option[data-active="true"] { background: rgba(134, 239, 172, .08); }
+      .session-option[aria-selected="true"] .session-option-key { color: #9bf0b7; }
+      .session-option-key { overflow: hidden; font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; text-overflow: ellipsis; }
+      .session-option-state { flex: none; color: var(--muted); font-size: 10px; }
+      .session-options-status { padding: 12px; color: var(--muted); font-size: 11px; }
+      .session-options-status[data-state="error"] { color: #ff9a9a; }
       .session-field svg { width: 15px; height: 15px; flex: none; }
       #key {
         width: clamp(90px, 13vw, 170px);
@@ -115,6 +165,28 @@
         flex-direction: column;
         padding: 100px clamp(12px, 3vw, 40px) 24px;
       }
+      main.api-open {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 38%);
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0 12px;
+      }
+      main.api-open .workspace { grid-area: 1 / 1; }
+      main.api-open .hint { grid-column: 1 / -1; }
+      .api-dock {
+        grid-area: 1 / 2;
+        min-width: 0;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 18px;
+        border: 1px solid rgba(158, 177, 201, .16);
+        border-radius: 17px;
+        background: #0c111a;
+        box-shadow: 0 22px 80px rgba(0, 0, 0, .24);
+      }
+      .api-dock[hidden] { display: none; }
+      .api-dock-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+      .api-dock-title { margin: 0; font-size: 16px; }
       .workspace {
         display: flex;
         min-height: 0;
@@ -151,6 +223,74 @@
       #terminal { width: 100%; height: 100%; }
       .xterm { height: 100%; }
       .xterm-viewport { scrollbar-color: #3b4655 #0c111a; }
+      .terminal-keybar {
+        flex: none;
+        padding: 8px 10px 6px;
+        border-top: 1px solid var(--line);
+        background: rgba(255,255,255,.018);
+      }
+      .terminal-keybar-controls { display: flex; align-items: center; gap: 8px; }
+      .terminal-keybar-scroll {
+        display: flex;
+        min-width: 0;
+        flex: 1;
+        gap: 6px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+        touch-action: pan-x;
+      }
+      .keybar-button {
+        display: inline-flex;
+        min-width: 42px;
+        min-height: 38px;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #151e2b;
+        color: #d7e0ec;
+        cursor: pointer;
+        font: 650 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .keybar-button:hover, .keybar-button[aria-pressed="true"] {
+        border-color: rgba(134, 239, 172, .55);
+        background: #172a22;
+        color: #9bf0b7;
+      }
+      .keybar-configure { min-width: 42px; color: #9bf0b7; font-family: inherit; }
+      #keybar-status { min-height: 15px; padding: 3px 3px 0; color: var(--muted); font-size: 10px; }
+      #keybar-status[data-state="error"] { color: #ff9a9a; }
+      #keybar-status[data-state="success"] { color: #86efac; }
+      #keybar-dialog { width: min(520px, calc(100vw - 28px)); }
+      .keybar-config { max-height: calc(100dvh - 28px); overflow-y: auto; padding: 22px; }
+      .keybar-options {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+      .keybar-option {
+        display: flex;
+        min-height: 42px;
+        align-items: center;
+        gap: 9px;
+        padding: 0 11px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: rgba(255,255,255,.02);
+        color: #d7e0ec;
+        font-size: 12px;
+      }
+      .keybar-option input { width: 16px; height: 16px; accent-color: #86e9a9; }
+      .keybar-config-actions { display: flex; justify-content: space-between; gap: 9px; margin-top: 16px; }
       .hint {
         display: flex;
         min-height: 42px;
@@ -178,6 +318,24 @@
       }
       .feedback-action:hover { filter: brightness(1.07); }
       .feedback-action svg { width: 15px; height: 15px; }
+      .api-trigger {
+        display: inline-flex;
+        min-height: 36px;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 0 11px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #151e2b;
+        color: #d7e0ec;
+        cursor: pointer;
+        font-size: 11px;
+        font-weight: 650;
+      }
+      .api-trigger:hover { border-color: rgba(134, 239, 172, .5); color: #86efac; }
+      .api-trigger svg { width: 15px; height: 15px; color: #86efac; }
       .hint kbd {
         padding: 2px 6px;
         border: 1px solid var(--line);
@@ -290,6 +448,107 @@
       }
       .feedback-actions button[type="submit"] { border-color: #78e2a2; background: #86e9a9; color: #082415; }
       .feedback-actions button:disabled { cursor: wait; opacity: .65; }
+      .menu-trigger {
+        display: inline-grid;
+        width: 42px;
+        height: 42px;
+        flex: none;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: #111925;
+        color: #d7e0ec;
+        cursor: pointer;
+      }
+      .menu-trigger:hover { border-color: rgba(134, 239, 172, .45); color: #86efac; }
+      .menu-trigger svg { width: 19px; height: 19px; }
+      #tools-dialog { width: min(820px, calc(100vw - 24px)); }
+      .tools-panel { max-height: calc(100dvh - 28px); overflow-y: auto; padding: 22px; }
+      .tools-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+      .tools-title { margin: 0; font-size: 19px; letter-spacing: -.025em; }
+      .tools-copy { margin: 7px 0 17px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .tools-tabs { display: flex; gap: 8px; margin-bottom: 17px; border-bottom: 1px solid var(--line); }
+      .tools-tab {
+        min-height: 38px;
+        padding: 0 12px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .tools-tab[aria-selected="true"] { border-bottom-color: #86efac; color: #e8f4ec; }
+      .api-form { display: grid; gap: 10px; }
+      .api-form-row { display: grid; grid-template-columns: 220px 1fr; gap: 10px; }
+      .api-field { display: grid; gap: 6px; color: #c7d1df; font-size: 11px; font-weight: 600; }
+      .api-field input, .api-field textarea {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        outline: none;
+        background: #0c121c;
+        color: #edf3fa;
+        font-size: 12px;
+      }
+      .api-field input { min-height: 38px; padding: 0 10px; }
+      .api-field textarea {
+        min-height: 100px;
+        resize: vertical;
+        padding: 10px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        line-height: 1.5;
+      }
+      .api-field input:focus, .api-field textarea:focus { border-color: rgba(134, 239, 172, .55); }
+      .api-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .api-output {
+        min-height: 120px;
+        max-height: 260px;
+        margin: 0;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #080d14;
+        padding: 12px;
+        color: #d7e0ec;
+        font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .api-output[data-state="error"] { color: #ff9a9a; }
+      .api-output[data-state="success"] { color: #b6edca; }
+      .tool-button {
+        min-height: 36px;
+        padding: 0 11px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #151e2b;
+        color: #d7e0ec;
+        cursor: pointer;
+        font-size: 11px;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+      .tool-button:hover:not(:disabled) { border-color: rgba(134, 239, 172, .5); color: #86efac; }
+      .tool-button:disabled { cursor: default; opacity: .55; }
+      .tool-button.primary { border-color: #78e2a2; background: #86e9a9; color: #082415; }
+      .tools-status { min-height: 18px; margin: 8px 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+      .tools-status[data-state="error"] { color: #ff9a9a; }
+      .tools-status[data-state="success"] { color: #86efac; }
+      .agent-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .agent-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 70px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255,255,255,.02); }
+      .agent-details { min-width: 0; flex: 1; }
+      .agent-actions { display: flex; flex: none; gap: 7px; }
+      .agent-name { font-size: 12px; font-weight: 700; }
+      .agent-status { margin-top: 5px; color: var(--muted); font-size: 10px; }
+      .agent-status[data-state="installed"] { color: #86efac; }
+      .agent-status[data-state="error"] { color: #ff9a9a; }
+      .agent-progress { display: none; height: 4px; margin-top: 8px; overflow: hidden; border-radius: 99px; background: rgba(165,181,204,.14); }
+      .agent-progress[data-active="true"] { display: block; }
+      .agent-progress-fill { width: 0; height: 100%; border-radius: inherit; background: #86efac; transition: width .25s ease; }
+      .agent-progress[data-indeterminate="true"] .agent-progress-fill { width: 35%; animation: agent-progress-slide 1.1s ease-in-out infinite alternate; }
+      @keyframes agent-progress-slide { from { transform: translateX(-8%); } to { transform: translateX(190%); } }
       @media (max-width: 600px) {
         .topbar { height: 68px; gap: 10px; padding: 0 12px; }
         .brand { min-width: auto; gap: 9px; }
@@ -301,13 +560,55 @@
         #connect { min-height: 39px; gap: 6px; padding: 0 10px; font-size: 12px; }
         #connect-label, #ssh-host-label, #feedback-label { display: none; }
         .feedback-trigger { width: 39px; min-height: 39px; padding: 0; }
+        .menu-trigger { width: 39px; height: 39px; }
         main { padding: 82px 8px 10px; }
         .workspace { border-radius: 12px; }
         .terminal-wrap { padding: 12px 10px; }
+        .terminal-keybar { padding: 7px 7px 5px; }
+        .terminal-keybar-controls { gap: 6px; }
+        .keybar-button { min-width: 42px; min-height: 40px; padding: 0 9px; }
+        .keybar-configure { min-width: 40px; padding: 0 8px; }
+        .keybar-config { padding: 18px 14px; }
+        .keybar-options { gap: 7px; }
+        .keybar-option { min-height: 40px; padding: 0 8px; font-size: 11px; }
+        main.api-open {
+          display: flex;
+          height: 100dvh;
+          flex-direction: column;
+          gap: 10px;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+        }
+        main.api-open .workspace {
+          height: min(48dvh, 380px);
+          min-height: 250px;
+          flex: none;
+        }
+        main.api-open .api-dock {
+          width: 100%;
+          flex: none;
+          overflow: visible;
+          padding: 12px;
+          border-radius: 12px;
+        }
+        main.api-open .hint { display: none; }
         .hint { min-height: 44px; padding: 0 4px; gap: 6px; font-size: 10px; }
         .hint > span:first-child { display: none; }
         .hint > span:last-child { white-space: nowrap; }
         .feedback-action { min-height: 36px; gap: 6px; padding: 0 9px; font-size: 11px; }
+        .api-trigger { width: 38px; padding: 0; }
+        .api-trigger span { display: none; }
+        .tools-panel { padding: 17px 14px; }
+        .api-form-row { grid-template-columns: 1fr; }
+        .api-field textarea { height: 96px; min-height: 96px; }
+        .api-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px; }
+        .api-actions .tool-button { min-height: 42px; padding: 0 7px; font-size: 10px; white-space: normal; }
+        .api-output { min-height: 100px; max-height: 180px; padding: 9px; font-size: 11px; }
+        .agent-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 370px) {
+        #ssh-host, #open-feedback { display: none; }
+        .controls { gap: 4px; }
       }
     </style>
   </head>
@@ -321,12 +622,18 @@
         </div>
       </div>
       <div class="controls">
-        <label class="session-field" for="key">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-            <path d="M4 7.5h16M4 12h16M4 16.5h10"/>
-          </svg>
-          <input id="key" value="demo" aria-label="Clé de session" autocomplete="off" spellcheck="false">
-        </label>
+        <div class="session-picker" id="session-picker">
+          <label class="session-field" for="key">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M4 7.5h16M4 12h16M4 16.5h10"/>
+            </svg>
+            <input id="key" value="demo" role="combobox" aria-label="Rechercher ou choisir une session" aria-autocomplete="list" aria-expanded="false" aria-controls="session-options" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="session-options" id="session-options" role="listbox" aria-label="Sessions disponibles" hidden>
+            <div class="session-options-status" id="session-options-status" role="status" aria-live="polite"></div>
+            <div id="session-options-list"></div>
+          </div>
+        </div>
         <button id="connect" type="button" aria-label="Reconnecter à la session">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M20 7v5h-5M4 17v-5h5"/>
@@ -347,6 +654,11 @@
           </svg>
           <span id="feedback-label">Feedback</span>
         </button>
+        <button class="menu-trigger" id="open-tools" type="button" aria-label="Ouvrir le menu des outils" aria-controls="tools-dialog" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
       </div>
     </header>
     <main>
@@ -358,15 +670,58 @@
           </div>
           <div class="runtime">
             <span class="runtime-mark" aria-hidden="true">◉</span>
-            <span>Ubuntu 24.04</span>
+            <span id="runtime-label">Ubuntu 24.04</span>
             <span aria-hidden="true">·</span>
             <span id="status" data-state="connecting">Connexion...</span>
           </div>
         </div>
         <div class="terminal-wrap"><div id="terminal"></div></div>
+        <div class="terminal-keybar">
+          <div class="terminal-keybar-controls">
+            <div class="terminal-keybar-scroll" id="terminal-keybar" role="toolbar" aria-label="Touches rapides du terminal"></div>
+            <button class="keybar-button keybar-configure" id="open-keybar-config" type="button" aria-label="Configurer les touches rapides" title="Configurer les touches rapides">⚙</button>
+          </div>
+          <div id="keybar-status" role="status" aria-live="polite">Fais défiler pour voir les autres touches · ⚙ pour configurer</div>
+        </div>
       </section>
+      <aside class="api-dock" id="api-dock" aria-labelledby="api-dock-title" hidden>
+        <div class="api-dock-heading">
+          <div>
+            <h2 class="api-dock-title" id="api-dock-title">API terminal</h2>
+            <p class="tools-copy">La commande est affichée puis exécutée dans le terminal de cette session.</p>
+          </div>
+          <button class="dialog-close" id="close-api-dock" type="button" aria-label="Fermer l’API terminal">×</button>
+        </div>
+        <section id="api-panel" aria-labelledby="api-dock-title">
+          <form class="api-form" id="api-command-form">
+            <div class="api-form-row">
+              <label class="api-field" for="api-execution-id">
+                <span>ID optionnel</span>
+                <input id="api-execution-id" maxlength="128" placeholder="Généré automatiquement" autocomplete="off">
+              </label>
+              <label class="api-field" for="api-command">
+                <span>Commande multiligne</span>
+                <textarea id="api-command" maxlength="65536" required spellcheck="false" placeholder="printf 'Bonjour\n'&#10;ls -lah"></textarea>
+              </label>
+            </div>
+            <div class="api-actions">
+              <button class="tool-button primary" id="execute-api-command" type="submit">Envoyer dans le terminal</button>
+              <button class="tool-button" id="refresh-api-log" type="button">Actualiser le journal</button>
+            </div>
+          </form>
+          <div class="tools-status" id="api-status" role="status" aria-live="polite"></div>
+          <pre class="api-output" id="api-output" aria-label="Sortie de la commande">Aucune exécution.</pre>
+        </section>
+      </aside>
       <div class="hint">
         <span>Session persistante · sortie limitée pour préserver les ressources</span>
+        <button class="api-trigger" id="open-api" type="button" aria-label="Ouvrir l’API terminal" aria-controls="api-dock" aria-expanded="false" title="Ouvrir l’API terminal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="m5 7 4 5-4 5m7 0h7"/>
+            <path d="M3 3h18v18H3z"/>
+          </svg>
+          <span>API terminal</span>
+        </button>
         <button class="feedback-action" type="button" data-open-feedback>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v5h14v-5"/>
@@ -403,13 +758,88 @@
         </div>
       </form>
     </dialog>
+    <dialog id="keybar-dialog" aria-labelledby="keybar-title">
+      <form class="keybar-config" id="keybar-config-form">
+        <div class="tools-heading">
+          <div>
+            <h2 class="tools-title" id="keybar-title">Touches rapides</h2>
+            <p class="tools-copy">Choisis les touches visibles dans la barre du terminal. Ctrl et Alt s’appliquent à la prochaine touche.</p>
+          </div>
+          <button class="dialog-close" id="close-keybar-config" type="button" aria-label="Fermer">×</button>
+        </div>
+        <fieldset class="keybar-options" id="keybar-options" aria-label="Touches à afficher"></fieldset>
+        <div class="tools-status" id="keybar-config-status" role="status" aria-live="polite"></div>
+        <div class="keybar-config-actions">
+          <button class="tool-button" id="reset-keybar-config" type="button">Par défaut</button>
+          <button class="tool-button primary" type="submit">Enregistrer</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="tools-dialog" aria-labelledby="tools-title">
+      <div class="tools-panel">
+        <div class="tools-heading">
+          <div>
+            <h2 class="tools-title" id="tools-title">Menu des outils</h2>
+            <p class="tools-copy">Outils IA disponibles pour cette session Ubuntu.</p>
+          </div>
+          <button class="dialog-close" id="close-tools" type="button" aria-label="Fermer">×</button>
+        </div>
+        <nav class="tools-tabs" role="tablist" aria-label="Outils">
+          <button class="tools-tab" id="agents-tab" type="button" role="tab" aria-selected="true" aria-controls="agents-panel">Agents IA</button>
+          <button class="tools-tab" id="api-tab" type="button" role="tab" aria-selected="false" aria-controls="api-panel">API terminal</button>
+        </nav>
+        <section id="agents-panel" role="tabpanel" aria-labelledby="agents-tab">
+          <p class="tools-copy">L’installation se fait dans le conteneur Ubuntu. À la fin, l’agent s’ouvre dans un nouvel onglet du terminal sans remplacer le shell actuel. Tu pourras le relancer ici.</p>
+          <div class="tools-status" id="agents-status" role="status" aria-live="polite"></div>
+          <div class="agent-grid">
+            <article class="agent-card" data-agent-card="claude">
+              <div class="agent-details"><div class="agent-name">Claude Code</div><div class="agent-status" data-agent-status="claude">À vérifier</div><div class="agent-progress" data-agent-progress="claude" role="progressbar" aria-label="Progression de l’installation de Claude Code" aria-valuemin="0" aria-valuemax="100"><div class="agent-progress-fill"></div></div></div>
+              <div class="agent-actions"><button class="tool-button install-agent" type="button" data-agent="claude" disabled>Vérifier</button><button class="tool-button launch-agent" type="button" data-agent="claude" hidden>Lancer</button></div>
+            </article>
+            <article class="agent-card" data-agent-card="codex">
+              <div class="agent-details"><div class="agent-name">OpenAI Codex</div><div class="agent-status" data-agent-status="codex">À vérifier</div><div class="agent-progress" data-agent-progress="codex" role="progressbar" aria-label="Progression de l’installation de Codex" aria-valuemin="0" aria-valuemax="100"><div class="agent-progress-fill"></div></div></div>
+              <div class="agent-actions"><button class="tool-button install-agent" type="button" data-agent="codex" disabled>Vérifier</button><button class="tool-button launch-agent" type="button" data-agent="codex" hidden>Lancer</button></div>
+            </article>
+            <article class="agent-card" data-agent-card="gemini">
+              <div class="agent-details"><div class="agent-name">Gemini CLI</div><div class="agent-status" data-agent-status="gemini">À vérifier</div><div class="agent-progress" data-agent-progress="gemini" role="progressbar" aria-label="Progression de l’installation de Gemini CLI" aria-valuemin="0" aria-valuemax="100"><div class="agent-progress-fill"></div></div></div>
+              <div class="agent-actions"><button class="tool-button install-agent" type="button" data-agent="gemini" disabled>Vérifier</button><button class="tool-button launch-agent" type="button" data-agent="gemini" hidden>Lancer</button></div>
+            </article>
+            <article class="agent-card" data-agent-card="mistral">
+              <div class="agent-details"><div class="agent-name">Mistral Vibe</div><div class="agent-status" data-agent-status="mistral">À vérifier</div><div class="agent-progress" data-agent-progress="mistral" role="progressbar" aria-label="Progression de l’installation de Mistral Vibe" aria-valuemin="0" aria-valuemax="100"><div class="agent-progress-fill"></div></div></div>
+              <div class="agent-actions"><button class="tool-button install-agent" type="button" data-agent="mistral" disabled>Vérifier</button><button class="tool-button launch-agent" type="button" data-agent="mistral" hidden>Lancer</button></div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </dialog>
     <script src="/vendor/xterm/lib/xterm.js"></script>
     <script src="/vendor/fit-addon/lib/addon-fit.js"></script>
     <script>
+      function enableLocalRuntime(runtime) {
+        document.body.dataset.runtime = runtime;
+        document.title = "Webterminal — Hôte local";
+        document.getElementById("runtime-label").textContent = "Hôte local";
+        document.querySelector(".brand-caption").textContent = "Votre terminal local";
+        document.querySelector(".workspace").setAttribute("aria-label", "Terminal local");
+      }
+
       const keyInput = document.getElementById("key");
+      const sessionPicker = document.getElementById("session-picker");
+      const sessionOptions = document.getElementById("session-options");
+      const sessionOptionsStatus = document.getElementById("session-options-status");
+      const sessionOptionsList = document.getElementById("session-options-list");
       const status = document.getElementById("status");
       const connectButton = document.getElementById("connect");
       const terminalTitle = document.getElementById("terminal-title");
+      if (document.body.dataset.runtime === "native" || document.body.dataset.runtime === "local") {
+        enableLocalRuntime(document.body.dataset.runtime);
+      }
+      const terminalKeybar = document.getElementById("terminal-keybar");
+      const keybarStatus = document.getElementById("keybar-status");
+      const keybarDialog = document.getElementById("keybar-dialog");
+      const keybarConfigForm = document.getElementById("keybar-config-form");
+      const keybarOptions = document.getElementById("keybar-options");
+      const keybarConfigStatus = document.getElementById("keybar-config-status");
       const feedbackDialog = document.getElementById("feedback-dialog");
       const feedbackForm = document.getElementById("feedback-form");
       const screenshotInput = document.getElementById("screenshot");
@@ -450,6 +880,48 @@
       let pendingBytes = 0;
       let writing = false;
       let flowPaused = false;
+      let terminalReady = false;
+      const terminalKeyButtons = [
+        { id: "ctrl", label: "Ctrl", modifier: "ctrl", ariaLabel: "Activer Ctrl pour la prochaine touche" },
+        { id: "alt", label: "Alt", modifier: "alt", ariaLabel: "Activer Alt pour la prochaine touche" },
+        { id: "esc", label: "Esc", sequence: "\u001b" },
+        { id: "tab", label: "Tab", sequence: "\t" },
+        { id: "shift-tab", label: "⇧Tab", sequence: "\u001b[Z" },
+        { id: "up", label: "↑", sequence: "\u001b[A", navigation: "A", ariaLabel: "Flèche haut" },
+        { id: "down", label: "↓", sequence: "\u001b[B", navigation: "B", ariaLabel: "Flèche bas" },
+        { id: "left", label: "←", sequence: "\u001b[D", navigation: "D", ariaLabel: "Flèche gauche" },
+        { id: "right", label: "→", sequence: "\u001b[C", navigation: "C", ariaLabel: "Flèche droite" },
+        { id: "home", label: "Home", sequence: "\u001b[H", navigation: "H" },
+        { id: "end", label: "End", sequence: "\u001b[F", navigation: "F" },
+        { id: "page-up", label: "Pg↑", sequence: "\u001b[5~", navigation: "5~", ariaLabel: "Page précédente" },
+        { id: "page-down", label: "Pg↓", sequence: "\u001b[6~", navigation: "6~", ariaLabel: "Page suivante" },
+        { id: "enter", label: "Entrée", sequence: "\r" },
+        { id: "backspace", label: "⌫", sequence: "\u007f", ariaLabel: "Retour arrière" },
+        { id: "delete", label: "Del", sequence: "\u001b[3~" },
+        { id: "ctrl-c", label: "Ctrl+C", sequence: "\u0003", ignoreModifiers: true },
+        { id: "ctrl-d", label: "Ctrl+D", sequence: "\u0004", ignoreModifiers: true },
+        { id: "ctrl-z", label: "Ctrl+Z", sequence: "\u001a", ignoreModifiers: true },
+        { id: "ctrl-l", label: "Ctrl+L", sequence: "\u000c", ignoreModifiers: true },
+        { id: "pipe", label: "|", sequence: "|" },
+        { id: "slash", label: "/", sequence: "/" },
+        { id: "tilde", label: "~", sequence: "~" },
+        { id: "underscore", label: "_", sequence: "_" },
+        { id: "copy", label: "Copier", action: "copy" },
+        { id: "paste", label: "Coller", action: "paste" },
+        { id: "select-all", label: "Tout sélectionner", action: "select" }
+      ];
+      const keybarStorageKey = "webterminal-keybar-v1";
+      const defaultKeybarIds = terminalKeyButtons.map((item) => item.id);
+      let visibleKeybarIds = defaultKeybarIds;
+      const activeKeyModifiers = { ctrl: false, alt: false };
+      const sessionHistoryStorageKey = "webterminal-session-history-v1";
+      let selectedSessionKey = keyInput.value.trim();
+      let availableSessions = [];
+      let visibleSessionOptions = [];
+      let sessionOptionsOpen = false;
+      let sessionFilterQuery = "";
+      let activeSessionOptionIndex = -1;
+      let sessionListError = "";
       const MAX_PENDING_BYTES = 2 * 1024 * 1024;
       const PAUSE_AT_BYTES = 512 * 1024;
       const RESUME_AT_BYTES = 128 * 1024;
@@ -458,6 +930,302 @@
       function setStatus(label, state) {
         status.textContent = label;
         status.dataset.state = state;
+      }
+
+      function setKeybarStatus(message, state = "") {
+        keybarStatus.textContent = message;
+        keybarStatus.dataset.state = state;
+      }
+
+      function setKeybarConfigStatus(message, state = "") {
+        keybarConfigStatus.textContent = message;
+        keybarConfigStatus.dataset.state = state;
+      }
+
+      function readKeybarSettings() {
+        try {
+          const stored = JSON.parse(localStorage.getItem(keybarStorageKey) || "null");
+          if (stored === null) return;
+          if (!Array.isArray(stored)) throw new Error("Format de touches rapides invalide.");
+          const knownIds = new Set(defaultKeybarIds);
+          visibleKeybarIds = [...new Set(stored.filter((id) => knownIds.has(id)))];
+        } catch (error) {
+          setKeybarConfigStatus(`Impossible de lire la configuration : ${error.message}`, "error");
+        }
+      }
+
+      function saveKeybarSettings(nextIds) {
+        try {
+          localStorage.setItem(keybarStorageKey, JSON.stringify(nextIds));
+          visibleKeybarIds = nextIds;
+          return true;
+        } catch (error) {
+          setKeybarConfigStatus(`Impossible d’enregistrer la configuration : ${error.message}`, "error");
+          return false;
+        }
+      }
+
+      function renderKeybar() {
+        terminalKeybar.replaceChildren();
+        for (const item of terminalKeyButtons) {
+          if (!visibleKeybarIds.includes(item.id)) continue;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "keybar-button";
+          button.textContent = item.label;
+          button.setAttribute("aria-label", item.ariaLabel || item.label);
+          if (item.modifier) {
+            button.setAttribute("aria-pressed", String(activeKeyModifiers[item.modifier]));
+            button.addEventListener("click", () => {
+              activeKeyModifiers[item.modifier] = !activeKeyModifiers[item.modifier];
+              renderKeybar();
+              setKeybarStatus(`${item.modifier.toUpperCase()} ${activeKeyModifiers[item.modifier] ? "activé" : "désactivé"}.`);
+            });
+          } else {
+            button.addEventListener("click", () => void handleKeybarAction(item));
+          }
+          terminalKeybar.append(button);
+        }
+      }
+
+      function renderKeybarOptions() {
+        keybarOptions.replaceChildren();
+        for (const item of terminalKeyButtons) {
+          const label = document.createElement("label");
+          label.className = "keybar-option";
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.name = "visible-key";
+          checkbox.value = item.id;
+          checkbox.checked = visibleKeybarIds.includes(item.id);
+          const text = document.createElement("span");
+          text.textContent = item.label;
+          label.append(checkbox, text);
+          keybarOptions.append(label);
+        }
+      }
+
+      function modifiedKeySequence(item) {
+        if (item.ignoreModifiers) return item.sequence;
+        const { ctrl, alt } = activeKeyModifiers;
+        if (!ctrl && !alt) return item.sequence;
+        const modifierCode = 1 + (alt ? 2 : 0) + (ctrl ? 4 : 0);
+        if (item.navigation) {
+          if (item.navigation.endsWith("~")) {
+            return `\u001b[${item.navigation.slice(0, -1)};${modifierCode}~`;
+          }
+          if (item.navigation === "A" || item.navigation === "B" || item.navigation === "C" || item.navigation === "D") {
+            return `\u001b[1;${modifierCode}${item.navigation}`;
+          }
+          return `\u001b[1;${modifierCode}${item.navigation}`;
+        }
+        let sequence = item.sequence;
+        if (ctrl && sequence.length === 1) {
+          const code = sequence.toUpperCase().charCodeAt(0);
+          if (code >= 0x40 && code <= 0x5f) sequence = String.fromCharCode(code & 0x1f);
+          else if (sequence === "?") sequence = "\u007f";
+        }
+        if (ctrl && item.id === "backspace") sequence = "\u0008";
+        return alt ? `\u001b${sequence}` : sequence;
+      }
+
+      function sendTerminalInput(value) {
+        if (socket?.readyState !== WebSocket.OPEN) {
+          setKeybarStatus("Connecte le terminal avant d’envoyer une touche.", "error");
+          return false;
+        }
+        socket.send(new TextEncoder().encode(value));
+        term.focus();
+        return true;
+      }
+
+      async function handleKeybarAction(item) {
+        if (item.action === "select") {
+          term.selectAll();
+          setKeybarStatus("Tout le contenu du terminal est sélectionné.", "success");
+          return;
+        }
+        if (item.action === "copy") {
+          const selection = term.getSelection();
+          if (!selection) {
+            setKeybarStatus("Sélectionne du texte dans le terminal avant de le copier.", "error");
+            return;
+          }
+          try {
+            if (!navigator.clipboard?.writeText) throw new Error("Le presse-papiers n’est pas disponible dans ce navigateur.");
+            await navigator.clipboard.writeText(selection);
+            setKeybarStatus("Sélection copiée.", "success");
+          } catch (error) {
+            setKeybarStatus(`Copie impossible : ${error.message}`, "error");
+          }
+          return;
+        }
+        if (item.action === "paste") {
+          if (socket?.readyState !== WebSocket.OPEN) {
+            setKeybarStatus("Connecte le terminal avant de coller.", "error");
+            return;
+          }
+          try {
+            if (!navigator.clipboard?.readText) throw new Error("Le presse-papiers n’est pas disponible dans ce navigateur.");
+            const text = await navigator.clipboard.readText();
+            term.paste(text);
+            term.focus();
+            setKeybarStatus(text ? "Texte collé dans le terminal." : "Le presse-papiers est vide.", text ? "success" : "");
+          } catch (error) {
+            setKeybarStatus(`Collage impossible : ${error.message}`, "error");
+          }
+          return;
+        }
+
+        const sequence = modifiedKeySequence(item);
+        activeKeyModifiers.ctrl = false;
+        activeKeyModifiers.alt = false;
+        renderKeybar();
+        if (sendTerminalInput(sequence)) setKeybarStatus(`Touche envoyée : ${item.label}.`, "success");
+      }
+
+      function sessionSearchScore(session, query) {
+        if (!query) return 0;
+        const terms = normalizeSearchText(query).split(/\s+/).filter(Boolean);
+        const key = normalizeSearchText(session.key);
+        let score = 0;
+        for (const term of terms) {
+          const tokens = key.split(/[^a-z0-9._/-]+/).filter(Boolean);
+          const best = tokens.reduce((highest, token) => Math.max(highest, fuzzyTokenScore(term, token)), -1);
+          if (best < 0) return -1;
+          score += best;
+        }
+        return score;
+      }
+
+      function renderSessionOptions() {
+        const query = normalizeSearchText(sessionFilterQuery).trim();
+        const previousActiveKey = visibleSessionOptions[activeSessionOptionIndex]?.key;
+        visibleSessionOptions = availableSessions
+          .map((session) => ({ session, score: sessionSearchScore(session, query) }))
+          .filter(({ score }) => score >= 0)
+          .sort((left, right) =>
+            right.score - left.score ||
+            Number(right.session.key === selectedSessionKey) - Number(left.session.key === selectedSessionKey) ||
+            right.session.lastUsedAt - left.session.lastUsedAt ||
+            left.session.key.localeCompare(right.session.key, "fr", { numeric: true })
+          )
+          .map(({ session }) => session);
+        sessionOptionsList.replaceChildren();
+        sessionOptionsStatus.dataset.state = sessionListError ? "error" : "";
+        sessionOptionsStatus.textContent = sessionListError ||
+          `${visibleSessionOptions.length} session${visibleSessionOptions.length === 1 ? "" : "s"} dans cet historique`;
+
+        if (!visibleSessionOptions.length) {
+          const empty = document.createElement("div");
+          empty.className = "session-options-status";
+          empty.textContent = sessionFilterQuery
+            ? "Aucune correspondance. Utilise Reconnecter pour retrouver ou créer cette clé."
+            : "Aucune session récente dans ce navigateur. Saisis une clé puis Reconnecter.";
+          sessionOptionsList.append(empty);
+        }
+
+        const previousIndex = visibleSessionOptions.findIndex((session) => session.key === previousActiveKey);
+        const selectedIndex = visibleSessionOptions.findIndex((session) => session.key === selectedSessionKey);
+        activeSessionOptionIndex = previousIndex >= 0
+          ? previousIndex
+          : selectedIndex >= 0
+            ? selectedIndex
+            : visibleSessionOptions.length ? 0 : -1;
+
+        visibleSessionOptions.forEach((session, index) => {
+          const option = document.createElement("button");
+          option.type = "button";
+          option.id = `session-option-${index}`;
+          option.className = "session-option";
+          option.setAttribute("role", "option");
+          option.setAttribute("aria-selected", String(session.key === selectedSessionKey));
+          option.dataset.active = String(index === activeSessionOptionIndex);
+          const key = document.createElement("span");
+          key.className = "session-option-key";
+          key.textContent = session.key;
+          const state = document.createElement("span");
+          state.className = "session-option-state";
+          state.textContent = session.key === selectedSessionKey && socket?.readyState === WebSocket.OPEN
+            ? "Connectée"
+            : session.key === selectedSessionKey ? "Sélectionnée" : "Récente";
+          option.append(key, state);
+          option.addEventListener("click", () => selectAvailableSession(session.key));
+          sessionOptionsList.append(option);
+        });
+
+        if (sessionOptionsOpen && activeSessionOptionIndex >= 0) {
+          keyInput.setAttribute("aria-activedescendant", `session-option-${activeSessionOptionIndex}`);
+        } else {
+          keyInput.removeAttribute("aria-activedescendant");
+        }
+      }
+
+      function showSessionOptions(query = "", resetActive = true) {
+        sessionOptionsOpen = true;
+        sessionFilterQuery = query;
+        if (resetActive) activeSessionOptionIndex = -1;
+        sessionOptions.hidden = false;
+        keyInput.setAttribute("aria-expanded", "true");
+        renderSessionOptions();
+      }
+
+      function hideSessionOptions() {
+        sessionOptionsOpen = false;
+        activeSessionOptionIndex = -1;
+        sessionOptions.hidden = true;
+        keyInput.setAttribute("aria-expanded", "false");
+        keyInput.removeAttribute("aria-activedescendant");
+      }
+
+      function selectAvailableSession(key) {
+        selectedSessionKey = key;
+        saveSessionToHistory(key);
+        keyInput.value = key;
+        hideSessionOptions();
+      }
+
+      function moveActiveSessionOption(delta) {
+        if (!visibleSessionOptions.length) return;
+        const count = visibleSessionOptions.length;
+        activeSessionOptionIndex = (activeSessionOptionIndex + delta + count) % count;
+        renderSessionOptions();
+      }
+
+      function loadAvailableSessions() {
+        try {
+          const stored = JSON.parse(localStorage.getItem(sessionHistoryStorageKey) || "[]");
+          if (!Array.isArray(stored)) throw new Error("Format d’historique de sessions invalide.");
+          availableSessions = stored.filter((session) =>
+            session &&
+            typeof session.key === "string" &&
+            session.key.length > 0 &&
+            session.key.length <= 128 &&
+            Number.isFinite(session.lastUsedAt)
+          );
+          sessionListError = "";
+        } catch (error) {
+          sessionListError = `Impossible de lire l’historique : ${error.message}`;
+        }
+        renderSessionOptions();
+      }
+
+      function saveSessionToHistory(key) {
+        try {
+          const stored = JSON.parse(localStorage.getItem(sessionHistoryStorageKey) || "[]");
+          if (!Array.isArray(stored)) throw new Error("Format d’historique de sessions invalide.");
+          const next = [
+            { key, lastUsedAt: Date.now() },
+            ...stored.filter((session) => session && session.key !== key)
+          ].slice(0, 50);
+          localStorage.setItem(sessionHistoryStorageKey, JSON.stringify(next));
+          availableSessions = next;
+          sessionListError = "";
+          renderSessionOptions();
+        } catch (error) {
+          sessionListError = `Impossible d’enregistrer l’historique : ${error.message}`;
+          if (sessionOptionsOpen) renderSessionOptions();
+        }
       }
 
       function fit() {
@@ -497,25 +1265,51 @@
         writeNextPacket();
       }
 
-      async function connectSession() {
+      async function connectSession(waitForReady = false) {
         const key = keyInput.value.trim();
         if (!key) {
           setStatus("Clé requise", "error");
-          return;
+          return false;
         }
+        hideSessionOptions();
         connectButton.disabled = true;
         setStatus("Démarrage...", "connecting");
         terminalTitle.textContent = `terminal — ${key}`;
         const encodedKey = encodeURIComponent(key);
+        let currentSocket;
+        let resolveTerminalReady;
+        let rejectTerminalReady;
+        let readyTimeout;
+        const terminalReadyPromise = waitForReady
+          ? new Promise((resolve, reject) => {
+              resolveTerminalReady = resolve;
+              rejectTerminalReady = reject;
+            })
+          : undefined;
+        const settleTerminalReady = (error) => {
+          if (!waitForReady || terminalReady || !readyTimeout) return;
+          clearTimeout(readyTimeout);
+          readyTimeout = undefined;
+          if (error) rejectTerminalReady(error);
+          else {
+            terminalReady = true;
+            resolveTerminalReady();
+          }
+        };
 
         try {
           const response = await fetch(`/api/session/${encodedKey}`, { method: "POST" });
+          const result = await response.json().catch(() => ({}));
           if (!response.ok) {
-            const result = await response.json().catch(() => ({}));
             throw new Error(result.error || `Erreur ${response.status}`);
           }
+          if (result.mode === "local") {
+            enableLocalRuntime("local");
+          }
+          selectedSessionKey = key;
           const previousSocket = socket;
           socket = undefined;
+          terminalReady = false;
           previousSocket?.close();
           pendingOutput = [];
           pendingBytes = 0;
@@ -530,21 +1324,46 @@
             rows: String(term.rows)
           });
           socket = new WebSocket(`${protocol}//${location.host}/ws?${terminalSize}`);
+          currentSocket = socket;
           socket.binaryType = "arraybuffer";
           socket.onopen = () => {
             if (socket !== currentSocket) return;
             setStatus("Connecté", "connected");
           };
-          const currentSocket = socket;
           socket.onmessage = (event) => {
             if (typeof event.data === "string") {
               try {
                 const message = JSON.parse(event.data);
-                if (message.type === "error") setStatus(message.message, "error");
+                if (message.type === "error") {
+                  setStatus(message.message, "error");
+                  settleTerminalReady(new Error(message.message));
+                }
                 if (message.type === "truncated") queueOutput("\r\n[Sortie ancienne tronquée : limite de 2 Mo]\r\n");
                 if (message.type === "ready") {
                   fit();
                   term.focus();
+                  settleTerminalReady();
+                }
+                if (message.type === "execution" && message.execution?.id === currentApiExecutionId) {
+                  const job = message.execution;
+                  const output = document.getElementById("api-output");
+                  if (output) {
+                    output.textContent = formatApiExecution(job);
+                    output.dataset.state =
+                      job.state === "failed" || (job.exitCode !== null && job.exitCode !== 0)
+                        ? "error"
+                        : job.state === "completed" ? "success" : "";
+                  }
+                  if (job.state !== "running") {
+                    document.getElementById("execute-api-command").disabled = false;
+                    setToolStatus(
+                      document.getElementById("api-status"),
+                      job.state === "failed"
+                        ? "L’exécution a échoué."
+                        : `Exécution terminée avec le code ${job.exitCode}.`,
+                      job.state === "failed" || job.exitCode !== 0 ? "error" : "success"
+                    );
+                  }
                 }
               } catch {
                 queueOutput(event.data);
@@ -554,17 +1373,63 @@
             queueOutput(event.data);
           };
           socket.onerror = () => {
-            if (socket === currentSocket) setStatus("Erreur WebSocket", "error");
+            if (socket === currentSocket) {
+              setStatus("Erreur WebSocket", "error");
+              settleTerminalReady(new Error("Erreur WebSocket"));
+            }
           };
           socket.onclose = () => {
-            if (socket === currentSocket) setStatus("Déconnecté", "error");
+            if (socket === currentSocket) {
+              setStatus("Déconnecté", "error");
+              settleTerminalReady(new Error("Le terminal s’est déconnecté."));
+            }
           };
+          if (waitForReady) {
+            readyTimeout = setTimeout(
+              () => settleTerminalReady(new Error("Le terminal ne répond pas après le lancement.")),
+              15000
+            );
+            await terminalReadyPromise;
+          }
+          return true;
         } catch (error) {
           setStatus(error.message, "error");
+          if (currentSocket === socket && currentSocket?.readyState !== WebSocket.CLOSED) currentSocket.close();
+          return false;
         } finally {
           connectButton.disabled = false;
         }
       }
+
+      readKeybarSettings();
+      renderKeybar();
+      document.getElementById("open-keybar-config").addEventListener("click", () => {
+        setKeybarConfigStatus("");
+        renderKeybarOptions();
+        keybarDialog.showModal();
+      });
+      document.getElementById("close-keybar-config").addEventListener("click", () => keybarDialog.close());
+      keybarConfigForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const selectedIds = [...keybarOptions.querySelectorAll('input[name="visible-key"]:checked')]
+          .map((checkbox) => checkbox.value);
+        if (!selectedIds.length) {
+          setKeybarConfigStatus("Garde au moins une touche visible.", "error");
+          return;
+        }
+        if (saveKeybarSettings(selectedIds)) {
+          renderKeybar();
+          keybarDialog.close();
+          setKeybarStatus("Touches rapides mises à jour.", "success");
+        }
+      });
+      document.getElementById("reset-keybar-config").addEventListener("click", () => {
+        if (saveKeybarSettings(defaultKeybarIds)) {
+          renderKeybarOptions();
+          renderKeybar();
+          setKeybarConfigStatus("Configuration par défaut restaurée.", "success");
+        }
+      });
 
       term.onData((data) => {
         if (socket?.readyState === WebSocket.OPEN) {
@@ -579,6 +1444,22 @@
       window.addEventListener("resize", fit);
       new ResizeObserver(fit).observe(document.querySelector(".terminal-wrap"));
       connectButton.addEventListener("click", connectSession);
+      keyInput.addEventListener("focus", () => {
+        showSessionOptions("");
+        keyInput.select();
+        loadAvailableSessions();
+      });
+      keyInput.addEventListener("input", () => {
+        showSessionOptions(keyInput.value);
+      });
+      keyInput.addEventListener("blur", () => {
+        setTimeout(() => {
+          if (!sessionPicker.contains(document.activeElement)) hideSessionOptions();
+        }, 140);
+      });
+      sessionOptionsList.addEventListener("mousedown", (event) => {
+        if (event.target.closest(".session-option")) event.preventDefault();
+      });
       document.getElementById("ssh-host").addEventListener("click", () => {
         if (socket?.readyState !== WebSocket.OPEN) {
           setStatus("Connecte le terminal avant SSH", "error");
@@ -588,7 +1469,26 @@
         term.focus();
       });
       keyInput.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") connectSession();
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          if (!sessionOptionsOpen) {
+            showSessionOptions("");
+            loadAvailableSessions();
+          }
+          moveActiveSessionOption(event.key === "ArrowDown" ? 1 : -1);
+          event.preventDefault();
+        } else if (event.key === "Enter") {
+          if (sessionOptionsOpen && activeSessionOptionIndex >= 0) {
+            selectAvailableSession(visibleSessionOptions[activeSessionOptionIndex].key);
+            event.preventDefault();
+          } else {
+            hideSessionOptions();
+            connectSession();
+          }
+        } else if (event.key === "Escape" && sessionOptionsOpen) {
+          keyInput.value = selectedSessionKey;
+          hideSessionOptions();
+          event.preventDefault();
+        }
       });
       document.querySelectorAll("[data-open-feedback]").forEach((button) => button.addEventListener("click", () => {
         feedbackStatus.textContent = "";
@@ -650,6 +1550,413 @@
           sendButton.disabled = false;
         }
       });
+
+      const toolsDialog = document.getElementById("tools-dialog");
+      const openToolsButton = document.getElementById("open-tools");
+      const apiDock = document.getElementById("api-dock");
+      const openApiButton = document.getElementById("open-api");
+
+      function setToolStatus(element, message, state = "") {
+        element.textContent = message;
+        element.dataset.state = state;
+      }
+
+      function setApiDockOpen(open) {
+        apiDock.hidden = !open;
+        document.querySelector("main").classList.toggle("api-open", open);
+        openApiButton.setAttribute("aria-expanded", String(open));
+      }
+
+      function normalizeSearchText(value) {
+        return value
+          .toLocaleLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+      }
+
+      function editDistance(left, right) {
+        if (Math.abs(left.length - right.length) > 2) return 3;
+        let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+        for (let row = 1; row <= left.length; row += 1) {
+          const current = [row];
+          for (let column = 1; column <= right.length; column += 1) {
+            current[column] = Math.min(
+              current[column - 1] + 1,
+              previous[column] + 1,
+              previous[column - 1] + (left[row - 1] === right[column - 1] ? 0 : 1)
+            );
+          }
+          previous = current;
+        }
+        return previous[right.length];
+      }
+
+      function fuzzyTokenScore(query, text) {
+        if (text.includes(query)) return 100 - text.indexOf(query);
+        let queryIndex = 0;
+        let gapCount = 0;
+        for (const character of text) {
+          if (character === query[queryIndex]) queryIndex += 1;
+          else if (queryIndex) gapCount += 1;
+          if (queryIndex === query.length) return 70 - gapCount;
+        }
+        if (query.length === text.length && query.length > 1) {
+          for (let index = 0; index < query.length - 1; index += 1) {
+            if (
+              query[index] !== text[index] &&
+              query[index] === text[index + 1] &&
+              query[index + 1] === text[index]
+            ) {
+              return 50;
+            }
+          }
+        }
+        const distance = editDistance(query.slice(0, 64), text.slice(0, 64));
+        return distance <= Math.max(1, Math.floor(query.length / 4)) ? 40 - distance : -1;
+      }
+
+      let currentApiExecutionId = "";
+      let generatedApiExecutionId = "";
+      let apiExecutionPollTimer;
+      let apiExecutionPollRunning = false;
+
+      function formatApiExecution(job) {
+        const lines = [
+          `ID: ${job.id}`,
+          `État: ${job.state}`,
+          `Départ: ${job.startedAt}`,
+          job.completedAt ? `Fin: ${job.completedAt}` : "Fin: en cours",
+          `Code de sortie: ${job.exitCode ?? "en cours"}`,
+          "",
+          "$ " + job.command,
+          "",
+          job.output || "(aucune sortie)"
+        ];
+        if (Array.isArray(job.log) && job.log.length > 1) {
+          lines.push("", "Journal:");
+          for (const entry of job.log) {
+            lines.push(`[${entry.at}] ${entry.type}: ${entry.text}`);
+          }
+        }
+        return lines.join("\n");
+      }
+
+      async function readApiJson(response) {
+        const text = await response.text();
+        let result;
+        try {
+          result = JSON.parse(text);
+        } catch {
+          const detail = text.trim().slice(0, 200);
+          throw new Error(detail
+            ? `Réponse invalide du serveur (HTTP ${response.status}) : ${detail}`
+            : `Réponse vide du serveur (HTTP ${response.status}).`);
+        }
+        if (!result || typeof result !== "object" || Array.isArray(result)) {
+          throw new Error(`Format de réponse inattendu (HTTP ${response.status}).`);
+        }
+        if (!response.ok) throw new Error(result.error || `Erreur ${response.status}`);
+        return result;
+      }
+
+      async function fetchApiExecution(id) {
+        if (!id) return null;
+        const sessionKey = keyInput.value.trim();
+        const response = await fetch(`/api/session/${encodeURIComponent(sessionKey)}/executions/${encodeURIComponent(id)}`);
+        return readApiJson(response);
+      }
+
+      async function refreshApiExecution() {
+        if (!currentApiExecutionId || apiExecutionPollRunning) return;
+        apiExecutionPollRunning = true;
+        try {
+          const job = await fetchApiExecution(currentApiExecutionId);
+          if (!job) return;
+          const output = document.getElementById("api-output");
+          output.textContent = formatApiExecution(job);
+          output.dataset.state = job.state === "failed" || (job.exitCode !== null && job.exitCode !== 0) ? "error" : job.state === "completed" ? "success" : "";
+          if (job.state !== "running") {
+            if (apiExecutionPollTimer) clearInterval(apiExecutionPollTimer);
+            apiExecutionPollTimer = undefined;
+            setToolStatus(
+              document.getElementById("api-status"),
+              job.state === "failed"
+                ? "L’exécution a échoué."
+                : `Exécution terminée avec le code ${job.exitCode}.`,
+              job.state === "failed" || job.exitCode !== 0 ? "error" : "success"
+            );
+            document.getElementById("execute-api-command").disabled = false;
+          }
+        } catch (error) {
+          setToolStatus(document.getElementById("api-status"), error.message, "error");
+        } finally {
+          apiExecutionPollRunning = false;
+        }
+      }
+
+      document.getElementById("api-command-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const sessionKey = keyInput.value.trim();
+        if (!sessionKey || socket?.readyState !== WebSocket.OPEN) {
+          setToolStatus(document.getElementById("api-status"), "Connecte le terminal avant d’exécuter une commande.", "error");
+          return;
+        }
+        const idInput = document.getElementById("api-execution-id");
+        const enteredId = idInput.value.trim();
+        const id = !enteredId || enteredId === generatedApiExecutionId ? crypto.randomUUID() : enteredId;
+        const command = document.getElementById("api-command").value;
+        if (!command.trim()) {
+          setToolStatus(document.getElementById("api-status"), "Saisis une commande.", "error");
+          return;
+        }
+        if (id !== enteredId) {
+          idInput.value = id;
+          generatedApiExecutionId = id;
+        }
+
+        const executeButton = document.getElementById("execute-api-command");
+        executeButton.disabled = true;
+        setToolStatus(document.getElementById("api-status"), "Envoi de la commande dans le terminal…");
+        try {
+          let result;
+          let recoveredResponse = false;
+          try {
+            const response = await fetch(`/api/session/${encodeURIComponent(sessionKey)}/execute`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id, command })
+            });
+            try {
+              result = await readApiJson(response);
+            } catch (error) {
+              if (!response.ok) throw error;
+              result = await fetchApiExecution(id);
+              recoveredResponse = true;
+            }
+          } catch (requestError) {
+            if (requestError instanceof TypeError) {
+              result = await fetchApiExecution(id);
+              recoveredResponse = true;
+            } else {
+              throw requestError;
+            }
+          }
+          currentApiExecutionId = result.id;
+          idInput.value = result.id;
+          document.getElementById("api-output").textContent = formatApiExecution(result);
+          if (recoveredResponse) {
+            setToolStatus(document.getElementById("api-status"), "Réponse récupérée depuis le journal de la session.", "success");
+          }
+          if (apiExecutionPollTimer) clearInterval(apiExecutionPollTimer);
+          apiExecutionPollTimer = setInterval(refreshApiExecution, 300);
+          await refreshApiExecution();
+        } catch (error) {
+          executeButton.disabled = false;
+          setToolStatus(document.getElementById("api-status"), error.message, "error");
+        }
+      });
+
+      document.getElementById("refresh-api-log").addEventListener("click", async () => {
+        if (!currentApiExecutionId) {
+          setToolStatus(document.getElementById("api-status"), "Aucune exécution à actualiser.", "error");
+          return;
+        }
+        await refreshApiExecution();
+      });
+
+      let agentStates = {};
+      let installationStates = {};
+      let installationPollTimer;
+      let installationPollRunning = false;
+
+      function renderInstallationStates(nextStates) {
+        installationStates = { ...installationStates, ...nextStates };
+        let hasRunningInstall = false;
+        for (const button of document.querySelectorAll(".install-agent")) {
+          const name = button.dataset.agent;
+          const launchButton = document.querySelector(`.launch-agent[data-agent="${name}"]`);
+          const statusLabel = document.querySelector(`[data-agent-status="${name}"]`);
+          const progress = document.querySelector(`[data-agent-progress="${name}"]`);
+          const progressFill = progress.firstElementChild;
+          const installation = installationStates[name] || { state: "idle" };
+          const installed = Boolean(agentStates[name]);
+          progress.dataset.active = String(installation.state === "running");
+          progress.dataset.indeterminate = String(installation.state === "running" && installation.progress == null);
+          progressFill.style.width = Number.isFinite(installation.progress) ? `${installation.progress}%` : "0%";
+          if (Number.isFinite(installation.progress)) {
+            progress.setAttribute("aria-valuenow", String(installation.progress));
+            progress.setAttribute("aria-valuetext", installation.message || "Installation en cours");
+          } else {
+            progress.removeAttribute("aria-valuenow");
+            progress.setAttribute("aria-valuetext", installation.message || "Installation en cours");
+          }
+
+          if (installation.state === "running") {
+            hasRunningInstall = true;
+            button.disabled = true;
+            button.textContent = "En cours…";
+            launchButton.hidden = true;
+            statusLabel.textContent = installation.message || "Installation en cours…";
+            statusLabel.dataset.state = "";
+          } else if (installation.state === "completed" || installed) {
+            button.disabled = true;
+            button.textContent = "Installé";
+            launchButton.hidden = false;
+            launchButton.textContent = "Lancer";
+            statusLabel.textContent = installation.state === "completed"
+              ? installation.message
+              : "Installé — prêt à lancer dans un nouvel onglet du terminal.";
+            statusLabel.dataset.state = "installed";
+          } else if (installation.state === "failed") {
+            button.disabled = false;
+            button.textContent = "Réessayer";
+            launchButton.hidden = true;
+            statusLabel.textContent = installation.error || installation.message || "Échec de l’installation.";
+            statusLabel.dataset.state = "error";
+          } else {
+            button.disabled = socket?.readyState !== WebSocket.OPEN;
+            button.textContent = button.disabled ? "Connecter" : "Installer";
+            launchButton.hidden = true;
+            statusLabel.textContent = installed ? "Installé" : "Non installé";
+            statusLabel.dataset.state = installed ? "installed" : "";
+          }
+        }
+
+        if (hasRunningInstall && !installationPollTimer) {
+          installationPollTimer = setInterval(refreshInstallationStates, 1000);
+        } else if (!hasRunningInstall && installationPollTimer) {
+          clearInterval(installationPollTimer);
+          installationPollTimer = undefined;
+        }
+      }
+
+      async function refreshInstallationStates() {
+        if (installationPollRunning || socket?.readyState !== WebSocket.OPEN) return;
+        installationPollRunning = true;
+        try {
+          const sessionKey = keyInput.value.trim();
+          const response = await fetch(`/api/session/${encodeURIComponent(sessionKey)}/agents/installations`);
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || `Erreur ${response.status}`);
+          renderInstallationStates(result.installations);
+        } catch (error) {
+          setToolStatus(document.getElementById("agents-status"), error.message, "error");
+        } finally {
+          installationPollRunning = false;
+        }
+      }
+
+      async function refreshAgentStatus() {
+        const agentButtons = [...document.querySelectorAll(".install-agent")];
+        const sessionKey = keyInput.value.trim();
+        if (!sessionKey || socket?.readyState !== WebSocket.OPEN) {
+          setToolStatus(document.getElementById("agents-status"), "Connecte le terminal avant de vérifier les installations.", "error");
+          agentButtons.forEach((button) => {
+            button.disabled = true;
+            button.textContent = "Connecter";
+          });
+          return;
+        }
+
+        setToolStatus(document.getElementById("agents-status"), "Vérification des outils dans le conteneur…");
+        agentButtons.forEach((button) => {
+          button.disabled = true;
+          button.textContent = "Vérification…";
+        });
+        try {
+          const response = await fetch(`/api/session/${encodeURIComponent(sessionKey)}/agents`);
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || `Erreur ${response.status}`);
+          agentStates = result.agents;
+          renderInstallationStates(result.installations);
+          setToolStatus(document.getElementById("agents-status"), "État des outils mis à jour.", "success");
+        } catch (error) {
+          setToolStatus(document.getElementById("agents-status"), error.message, "error");
+          agentButtons.forEach((button) => {
+            button.disabled = false;
+            button.textContent = "Réessayer";
+          });
+        }
+      }
+
+      document.querySelectorAll(".install-agent").forEach((button) => {
+        button.addEventListener("click", async () => {
+          const sessionKey = keyInput.value.trim();
+          const toolName = button.dataset.agent;
+          const launchButton = document.querySelector(`.launch-agent[data-agent="${toolName}"]`);
+          button.disabled = true;
+          launchButton.hidden = true;
+          setToolStatus(document.getElementById("agents-status"), `Installation de ${toolName} en cours…`);
+          try {
+            const response = await fetch(`/api/session/${encodeURIComponent(sessionKey)}/agents/${encodeURIComponent(toolName)}/install`, { method: "POST" });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || `Erreur ${response.status}`);
+            renderInstallationStates({ [toolName]: result.installation });
+            await refreshInstallationStates();
+          } catch (error) {
+            renderInstallationStates({
+              [toolName]: { state: "failed", error: error.message, message: "Échec de l’installation." }
+            });
+            button.disabled = false;
+            button.textContent = "Réessayer";
+            setToolStatus(document.getElementById("agents-status"), error.message, "error");
+          }
+        });
+      });
+
+      document.querySelectorAll(".launch-agent").forEach((button) => {
+        button.addEventListener("click", async () => {
+          const sessionKey = keyInput.value.trim();
+          const toolName = button.dataset.agent;
+          button.disabled = true;
+          setToolStatus(document.getElementById("agents-status"), `Ouverture de ${toolName} dans un nouvel onglet du terminal…`);
+          try {
+            const response = await fetch(`/api/session/${encodeURIComponent(sessionKey)}/agents/${encodeURIComponent(toolName)}/launch`, { method: "POST" });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || `Erreur ${response.status}`);
+            if (!await connectSession(true)) throw new Error("Impossible de rétablir l’affichage du terminal.");
+            setToolStatus(document.getElementById("agents-status"), `${result.command} est lancé dans un nouvel onglet du terminal.`, "success");
+          } catch (error) {
+            setToolStatus(document.getElementById("agents-status"), error.message, "error");
+          } finally {
+            button.disabled = false;
+          }
+        });
+      });
+
+      function selectToolsTab(tabName) {
+        const agentsSelected = tabName === "agents";
+        const apiSelected = tabName === "api";
+        document.getElementById("agents-tab").setAttribute("aria-selected", String(agentsSelected));
+        document.getElementById("api-tab").setAttribute("aria-selected", String(apiSelected));
+        if (apiSelected) {
+          setApiDockOpen(true);
+          toolsDialog.close();
+        }
+        if (agentsSelected) refreshAgentStatus();
+      }
+
+      openToolsButton.addEventListener("click", () => {
+        setApiDockOpen(false);
+        openToolsButton.setAttribute("aria-expanded", "true");
+        toolsDialog.showModal();
+        selectToolsTab("agents");
+      });
+      openApiButton.addEventListener("click", () => {
+        const open = apiDock.hidden;
+        setApiDockOpen(open);
+        if (open) document.getElementById("api-command").focus();
+      });
+      document.getElementById("close-tools").addEventListener("click", () => toolsDialog.close());
+      document.getElementById("close-api-dock").addEventListener("click", () => {
+        setApiDockOpen(false);
+      });
+      toolsDialog.addEventListener("close", () => openToolsButton.setAttribute("aria-expanded", "false"));
+      toolsDialog.addEventListener("click", (event) => {
+        if (event.target === toolsDialog) toolsDialog.close();
+      });
+      document.getElementById("agents-tab").addEventListener("click", () => selectToolsTab("agents"));
+      document.getElementById("api-tab").addEventListener("click", () => selectToolsTab("api"));
 
       requestAnimationFrame(() => {
         fit();
