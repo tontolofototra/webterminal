@@ -62,6 +62,43 @@
         background: #111925;
         color: var(--muted);
       }
+      .session-picker { position: relative; flex: none; }
+      .session-options {
+        position: absolute;
+        z-index: 20;
+        top: calc(100% + 8px);
+        left: 0;
+        width: min(340px, calc(100vw - 24px));
+        max-height: min(62dvh, 360px);
+        overflow-y: auto;
+        border: 1px solid rgba(158, 177, 201, .2);
+        border-radius: 12px;
+        background: #101722;
+        box-shadow: 0 18px 55px rgba(0, 0, 0, .55);
+      }
+      .session-options[hidden] { display: none; }
+      .session-option {
+        display: flex;
+        width: 100%;
+        min-height: 48px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 12px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        color: #e4ebf4;
+        cursor: pointer;
+        text-align: left;
+      }
+      .session-option:last-child { border-bottom: 0; }
+      .session-option:hover, .session-option[data-active="true"] { background: rgba(134, 239, 172, .08); }
+      .session-option[aria-selected="true"] .session-option-key { color: #9bf0b7; }
+      .session-option-key { overflow: hidden; font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; text-overflow: ellipsis; }
+      .session-option-state { flex: none; color: var(--muted); font-size: 10px; }
+      .session-options-status { padding: 12px; color: var(--muted); font-size: 11px; }
+      .session-options-status[data-state="error"] { color: #ff9a9a; }
       .session-field svg { width: 15px; height: 15px; flex: none; }
       #key {
         width: clamp(90px, 13vw, 170px);
@@ -115,6 +152,28 @@
         flex-direction: column;
         padding: 100px clamp(12px, 3vw, 40px) 24px;
       }
+      main.api-open {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 38%);
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0 12px;
+      }
+      main.api-open .workspace { grid-area: 1 / 1; }
+      main.api-open .hint { grid-column: 1 / -1; }
+      .api-dock {
+        grid-area: 1 / 2;
+        min-width: 0;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 18px;
+        border: 1px solid rgba(158, 177, 201, .16);
+        border-radius: 17px;
+        background: #0c111a;
+        box-shadow: 0 22px 80px rgba(0, 0, 0, .24);
+      }
+      .api-dock[hidden] { display: none; }
+      .api-dock-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+      .api-dock-title { margin: 0; font-size: 16px; }
       .workspace {
         display: flex;
         min-height: 0;
@@ -246,6 +305,24 @@
       }
       .feedback-action:hover { filter: brightness(1.07); }
       .feedback-action svg { width: 15px; height: 15px; }
+      .api-trigger {
+        display: inline-flex;
+        min-height: 36px;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 0 11px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #151e2b;
+        color: #d7e0ec;
+        cursor: pointer;
+        font-size: 11px;
+        font-weight: 650;
+      }
+      .api-trigger:hover { border-color: rgba(134, 239, 172, .5); color: #86efac; }
+      .api-trigger svg { width: 15px; height: 15px; color: #86efac; }
       .hint kbd {
         padding: 2px 6px;
         border: 1px solid var(--line);
@@ -390,18 +467,11 @@
         font-weight: 650;
       }
       .tools-tab[aria-selected="true"] { border-bottom-color: #86efac; color: #e8f4ec; }
-      .shortcut-form {
-        display: grid;
-        grid-template-columns: minmax(130px, .7fr) minmax(180px, 1.5fr) auto auto;
-        align-items: end;
-        gap: 10px;
-        margin-bottom: 15px;
-      }
-      .shortcut-field { display: grid; gap: 6px; color: #c7d1df; font-size: 11px; font-weight: 600; }
-      .shortcut-field input {
+      .api-form { display: grid; gap: 10px; }
+      .api-form-row { display: grid; grid-template-columns: 220px 1fr; gap: 10px; }
+      .api-field { display: grid; gap: 6px; color: #c7d1df; font-size: 11px; font-weight: 600; }
+      .api-field input, .api-field textarea {
         width: 100%;
-        min-height: 38px;
-        padding: 0 10px;
         border: 1px solid var(--line);
         border-radius: 9px;
         outline: none;
@@ -409,7 +479,32 @@
         color: #edf3fa;
         font-size: 12px;
       }
-      .shortcut-field input:focus, .shortcut-search:focus { border-color: rgba(134, 239, 172, .55); }
+      .api-field input { min-height: 38px; padding: 0 10px; }
+      .api-field textarea {
+        min-height: 100px;
+        resize: vertical;
+        padding: 10px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        line-height: 1.5;
+      }
+      .api-field input:focus, .api-field textarea:focus { border-color: rgba(134, 239, 172, .55); }
+      .api-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .api-output {
+        min-height: 120px;
+        max-height: 260px;
+        margin: 0;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #080d14;
+        padding: 12px;
+        color: #d7e0ec;
+        font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .api-output[data-state="error"] { color: #ff9a9a; }
+      .api-output[data-state="success"] { color: #b6edca; }
       .tool-button {
         min-height: 36px;
         padding: 0 11px;
@@ -425,29 +520,6 @@
       .tool-button:hover:not(:disabled) { border-color: rgba(134, 239, 172, .5); color: #86efac; }
       .tool-button:disabled { cursor: default; opacity: .55; }
       .tool-button.primary { border-color: #78e2a2; background: #86e9a9; color: #082415; }
-      .tool-button.danger:hover:not(:disabled) { border-color: rgba(255, 125, 135, .6); color: #ff9a9a; }
-      .shortcut-search-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 8px; }
-      .shortcut-search {
-        width: min(330px, 100%);
-        min-height: 37px;
-        padding: 0 10px;
-        border: 1px solid var(--line);
-        border-radius: 9px;
-        outline: none;
-        background: #0c121c;
-        color: #edf3fa;
-        font-size: 12px;
-      }
-      .shortcut-count, .pager-label { color: var(--muted); font-size: 11px; }
-      .shortcut-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
-      .shortcut-table { width: 100%; min-width: 580px; border-collapse: collapse; text-align: left; }
-      .shortcut-table th, .shortcut-table td { padding: 10px 11px; border-bottom: 1px solid var(--line); font-size: 11px; }
-      .shortcut-table th { background: rgba(255,255,255,.025); color: var(--muted); font-weight: 650; }
-      .shortcut-table tr:last-child td { border-bottom: 0; }
-      .shortcut-command { max-width: 280px; overflow: hidden; color: #c4cfdd; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-overflow: ellipsis; white-space: nowrap; }
-      .shortcut-actions { display: flex; justify-content: flex-end; gap: 5px; }
-      .shortcut-actions .tool-button { min-height: 30px; padding: 0 8px; }
-      .shortcut-pager { display: flex; align-items: center; justify-content: flex-end; gap: 9px; margin-top: 10px; }
       .tools-status { min-height: 18px; margin: 8px 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
       .tools-status[data-state="error"] { color: #ff9a9a; }
       .tools-status[data-state="success"] { color: #86efac; }
@@ -486,15 +558,39 @@
         .keybar-config { padding: 18px 14px; }
         .keybar-options { gap: 7px; }
         .keybar-option { min-height: 40px; padding: 0 8px; font-size: 11px; }
+        main.api-open {
+          display: flex;
+          height: 100dvh;
+          flex-direction: column;
+          gap: 10px;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+        }
+        main.api-open .workspace {
+          height: min(48dvh, 380px);
+          min-height: 250px;
+          flex: none;
+        }
+        main.api-open .api-dock {
+          width: 100%;
+          flex: none;
+          overflow: visible;
+          padding: 12px;
+          border-radius: 12px;
+        }
+        main.api-open .hint { display: none; }
         .hint { min-height: 44px; padding: 0 4px; gap: 6px; font-size: 10px; }
         .hint > span:first-child { display: none; }
         .hint > span:last-child { white-space: nowrap; }
         .feedback-action { min-height: 36px; gap: 6px; padding: 0 9px; font-size: 11px; }
+        .api-trigger { width: 38px; padding: 0; }
+        .api-trigger span { display: none; }
         .tools-panel { padding: 17px 14px; }
-        .shortcut-form { grid-template-columns: 1fr; align-items: stretch; }
-        .shortcut-form .tool-button { width: 100%; }
-        .shortcut-search-row { align-items: flex-start; flex-direction: column; }
-        .shortcut-search { width: 100%; }
+        .api-form-row { grid-template-columns: 1fr; }
+        .api-field textarea { height: 96px; min-height: 96px; }
+        .api-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px; }
+        .api-actions .tool-button { min-height: 42px; padding: 0 7px; font-size: 10px; white-space: normal; }
+        .api-output { min-height: 100px; max-height: 180px; padding: 9px; font-size: 11px; }
         .agent-grid { grid-template-columns: 1fr; }
       }
       @media (max-width: 370px) {
@@ -513,12 +609,18 @@
         </div>
       </div>
       <div class="controls">
-        <label class="session-field" for="key">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-            <path d="M4 7.5h16M4 12h16M4 16.5h10"/>
-          </svg>
-          <input id="key" value="demo" aria-label="Clé de session" autocomplete="off" spellcheck="false">
-        </label>
+        <div class="session-picker" id="session-picker">
+          <label class="session-field" for="key">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M4 7.5h16M4 12h16M4 16.5h10"/>
+            </svg>
+            <input id="key" value="demo" role="combobox" aria-label="Rechercher ou choisir une session" aria-autocomplete="list" aria-expanded="false" aria-controls="session-options" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="session-options" id="session-options" role="listbox" aria-label="Sessions disponibles" hidden>
+            <div class="session-options-status" id="session-options-status" role="status" aria-live="polite"></div>
+            <div id="session-options-list"></div>
+          </div>
+        </div>
         <button id="connect" type="button" aria-label="Reconnecter à la session">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M20 7v5h-5M4 17v-5h5"/>
@@ -569,8 +671,44 @@
           <div id="keybar-status" role="status" aria-live="polite">Fais défiler pour voir les autres touches · ⚙ pour configurer</div>
         </div>
       </section>
+      <aside class="api-dock" id="api-dock" aria-labelledby="api-dock-title" hidden>
+        <div class="api-dock-heading">
+          <div>
+            <h2 class="api-dock-title" id="api-dock-title">API terminal</h2>
+            <p class="tools-copy">La commande est affichée puis exécutée dans le terminal de cette session.</p>
+          </div>
+          <button class="dialog-close" id="close-api-dock" type="button" aria-label="Fermer l’API terminal">×</button>
+        </div>
+        <section id="api-panel" aria-labelledby="api-dock-title">
+          <form class="api-form" id="api-command-form">
+            <div class="api-form-row">
+              <label class="api-field" for="api-execution-id">
+                <span>ID optionnel</span>
+                <input id="api-execution-id" maxlength="128" placeholder="Généré automatiquement" autocomplete="off">
+              </label>
+              <label class="api-field" for="api-command">
+                <span>Commande multiligne</span>
+                <textarea id="api-command" maxlength="65536" required spellcheck="false" placeholder="printf 'Bonjour\n'&#10;ls -lah"></textarea>
+              </label>
+            </div>
+            <div class="api-actions">
+              <button class="tool-button primary" id="execute-api-command" type="submit">Envoyer dans le terminal</button>
+              <button class="tool-button" id="refresh-api-log" type="button">Actualiser le journal</button>
+            </div>
+          </form>
+          <div class="tools-status" id="api-status" role="status" aria-live="polite"></div>
+          <pre class="api-output" id="api-output" aria-label="Sortie de la commande">Aucune exécution.</pre>
+        </section>
+      </aside>
       <div class="hint">
         <span>Session persistante · sortie limitée pour préserver les ressources</span>
+        <button class="api-trigger" id="open-api" type="button" aria-label="Ouvrir l’API terminal" aria-controls="api-dock" aria-expanded="false" title="Ouvrir l’API terminal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="m5 7 4 5-4 5m7 0h7"/>
+            <path d="M3 3h18v18H3z"/>
+          </svg>
+          <span>API terminal</span>
+        </button>
         <button class="feedback-action" type="button" data-open-feedback>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v5h14v-5"/>
@@ -629,47 +767,15 @@
         <div class="tools-heading">
           <div>
             <h2 class="tools-title" id="tools-title">Menu des outils</h2>
-            <p class="tools-copy">Raccourcis personnalisés et outils IA pour cette session Ubuntu.</p>
+            <p class="tools-copy">Outils IA disponibles pour cette session Ubuntu.</p>
           </div>
           <button class="dialog-close" id="close-tools" type="button" aria-label="Fermer">×</button>
         </div>
         <nav class="tools-tabs" role="tablist" aria-label="Outils">
-          <button class="tools-tab" id="shortcuts-tab" type="button" role="tab" aria-selected="true" aria-controls="shortcuts-panel">Raccourcis</button>
-          <button class="tools-tab" id="agents-tab" type="button" role="tab" aria-selected="false" aria-controls="agents-panel">Agents IA</button>
+          <button class="tools-tab" id="agents-tab" type="button" role="tab" aria-selected="true" aria-controls="agents-panel">Agents IA</button>
+          <button class="tools-tab" id="api-tab" type="button" role="tab" aria-selected="false" aria-controls="api-panel">API terminal</button>
         </nav>
-        <section id="shortcuts-panel" role="tabpanel" aria-labelledby="shortcuts-tab">
-          <form class="shortcut-form" id="shortcut-form">
-            <label class="shortcut-field" for="shortcut-name">
-              <span>Nom du raccourci</span>
-              <input id="shortcut-name" maxlength="60" required placeholder="Ex. Voir les fichiers">
-            </label>
-            <label class="shortcut-field" for="shortcut-command">
-              <span>Commande shell</span>
-              <input id="shortcut-command" maxlength="500" required autocomplete="off" spellcheck="false" placeholder="Ex. ls -lah">
-            </label>
-            <button class="tool-button primary" id="save-shortcut" type="submit">Ajouter</button>
-            <button class="tool-button" id="cancel-shortcut" type="button" hidden>Annuler</button>
-          </form>
-          <div class="tools-status" id="shortcut-status" role="status" aria-live="polite"></div>
-          <div class="shortcut-search-row">
-            <input class="shortcut-search" id="shortcut-search" type="search" placeholder="Rechercher un raccourci…" aria-label="Rechercher parmi les raccourcis">
-            <span class="shortcut-count" id="shortcut-count"></span>
-          </div>
-          <div class="shortcut-table-wrap">
-            <table class="shortcut-table">
-              <thead>
-                <tr><th>Nom</th><th>Commande</th><th aria-label="Actions"></th></tr>
-              </thead>
-              <tbody id="shortcut-rows"></tbody>
-            </table>
-          </div>
-          <div class="shortcut-pager">
-            <button class="tool-button" id="shortcuts-previous" type="button">Précédent</button>
-            <span class="pager-label" id="shortcuts-page"></span>
-            <button class="tool-button" id="shortcuts-next" type="button">Suivant</button>
-          </div>
-        </section>
-        <section id="agents-panel" role="tabpanel" aria-labelledby="agents-tab" hidden>
+        <section id="agents-panel" role="tabpanel" aria-labelledby="agents-tab">
           <p class="tools-copy">L’installation se fait dans le conteneur Ubuntu. À la fin, l’agent s’ouvre dans un nouvel onglet du terminal sans remplacer le shell actuel. Tu pourras le relancer ici.</p>
           <div class="tools-status" id="agents-status" role="status" aria-live="polite"></div>
           <div class="agent-grid">
@@ -697,6 +803,10 @@
     <script src="/vendor/fit-addon/lib/addon-fit.js"></script>
     <script>
       const keyInput = document.getElementById("key");
+      const sessionPicker = document.getElementById("session-picker");
+      const sessionOptions = document.getElementById("session-options");
+      const sessionOptionsStatus = document.getElementById("session-options-status");
+      const sessionOptionsList = document.getElementById("session-options-list");
       const status = document.getElementById("status");
       const connectButton = document.getElementById("connect");
       const terminalTitle = document.getElementById("terminal-title");
@@ -780,6 +890,14 @@
       const defaultKeybarIds = terminalKeyButtons.map((item) => item.id);
       let visibleKeybarIds = defaultKeybarIds;
       const activeKeyModifiers = { ctrl: false, alt: false };
+      const sessionHistoryStorageKey = "webterminal-session-history-v1";
+      let selectedSessionKey = keyInput.value.trim();
+      let availableSessions = [];
+      let visibleSessionOptions = [];
+      let sessionOptionsOpen = false;
+      let sessionFilterQuery = "";
+      let activeSessionOptionIndex = -1;
+      let sessionListError = "";
       const MAX_PENDING_BYTES = 2 * 1024 * 1024;
       const PAUSE_AT_BYTES = 512 * 1024;
       const RESUME_AT_BYTES = 128 * 1024;
@@ -942,6 +1060,150 @@
         if (sendTerminalInput(sequence)) setKeybarStatus(`Touche envoyée : ${item.label}.`, "success");
       }
 
+      function sessionSearchScore(session, query) {
+        if (!query) return 0;
+        const terms = normalizeSearchText(query).split(/\s+/).filter(Boolean);
+        const key = normalizeSearchText(session.key);
+        let score = 0;
+        for (const term of terms) {
+          const tokens = key.split(/[^a-z0-9._/-]+/).filter(Boolean);
+          const best = tokens.reduce((highest, token) => Math.max(highest, fuzzyTokenScore(term, token)), -1);
+          if (best < 0) return -1;
+          score += best;
+        }
+        return score;
+      }
+
+      function renderSessionOptions() {
+        const query = normalizeSearchText(sessionFilterQuery).trim();
+        const previousActiveKey = visibleSessionOptions[activeSessionOptionIndex]?.key;
+        visibleSessionOptions = availableSessions
+          .map((session) => ({ session, score: sessionSearchScore(session, query) }))
+          .filter(({ score }) => score >= 0)
+          .sort((left, right) =>
+            right.score - left.score ||
+            Number(right.session.key === selectedSessionKey) - Number(left.session.key === selectedSessionKey) ||
+            right.session.lastUsedAt - left.session.lastUsedAt ||
+            left.session.key.localeCompare(right.session.key, "fr", { numeric: true })
+          )
+          .map(({ session }) => session);
+        sessionOptionsList.replaceChildren();
+        sessionOptionsStatus.dataset.state = sessionListError ? "error" : "";
+        sessionOptionsStatus.textContent = sessionListError ||
+          `${visibleSessionOptions.length} session${visibleSessionOptions.length === 1 ? "" : "s"} dans cet historique`;
+
+        if (!visibleSessionOptions.length) {
+          const empty = document.createElement("div");
+          empty.className = "session-options-status";
+          empty.textContent = sessionFilterQuery
+            ? "Aucune correspondance. Utilise Reconnecter pour retrouver ou créer cette clé."
+            : "Aucune session récente dans ce navigateur. Saisis une clé puis Reconnecter.";
+          sessionOptionsList.append(empty);
+        }
+
+        const previousIndex = visibleSessionOptions.findIndex((session) => session.key === previousActiveKey);
+        const selectedIndex = visibleSessionOptions.findIndex((session) => session.key === selectedSessionKey);
+        activeSessionOptionIndex = previousIndex >= 0
+          ? previousIndex
+          : selectedIndex >= 0
+            ? selectedIndex
+            : visibleSessionOptions.length ? 0 : -1;
+
+        visibleSessionOptions.forEach((session, index) => {
+          const option = document.createElement("button");
+          option.type = "button";
+          option.id = `session-option-${index}`;
+          option.className = "session-option";
+          option.setAttribute("role", "option");
+          option.setAttribute("aria-selected", String(session.key === selectedSessionKey));
+          option.dataset.active = String(index === activeSessionOptionIndex);
+          const key = document.createElement("span");
+          key.className = "session-option-key";
+          key.textContent = session.key;
+          const state = document.createElement("span");
+          state.className = "session-option-state";
+          state.textContent = session.key === selectedSessionKey && socket?.readyState === WebSocket.OPEN
+            ? "Connectée"
+            : session.key === selectedSessionKey ? "Sélectionnée" : "Récente";
+          option.append(key, state);
+          option.addEventListener("click", () => selectAvailableSession(session.key));
+          sessionOptionsList.append(option);
+        });
+
+        if (sessionOptionsOpen && activeSessionOptionIndex >= 0) {
+          keyInput.setAttribute("aria-activedescendant", `session-option-${activeSessionOptionIndex}`);
+        } else {
+          keyInput.removeAttribute("aria-activedescendant");
+        }
+      }
+
+      function showSessionOptions(query = "", resetActive = true) {
+        sessionOptionsOpen = true;
+        sessionFilterQuery = query;
+        if (resetActive) activeSessionOptionIndex = -1;
+        sessionOptions.hidden = false;
+        keyInput.setAttribute("aria-expanded", "true");
+        renderSessionOptions();
+      }
+
+      function hideSessionOptions() {
+        sessionOptionsOpen = false;
+        activeSessionOptionIndex = -1;
+        sessionOptions.hidden = true;
+        keyInput.setAttribute("aria-expanded", "false");
+        keyInput.removeAttribute("aria-activedescendant");
+      }
+
+      function selectAvailableSession(key) {
+        selectedSessionKey = key;
+        saveSessionToHistory(key);
+        keyInput.value = key;
+        hideSessionOptions();
+      }
+
+      function moveActiveSessionOption(delta) {
+        if (!visibleSessionOptions.length) return;
+        const count = visibleSessionOptions.length;
+        activeSessionOptionIndex = (activeSessionOptionIndex + delta + count) % count;
+        renderSessionOptions();
+      }
+
+      function loadAvailableSessions() {
+        try {
+          const stored = JSON.parse(localStorage.getItem(sessionHistoryStorageKey) || "[]");
+          if (!Array.isArray(stored)) throw new Error("Format d’historique de sessions invalide.");
+          availableSessions = stored.filter((session) =>
+            session &&
+            typeof session.key === "string" &&
+            session.key.length > 0 &&
+            session.key.length <= 128 &&
+            Number.isFinite(session.lastUsedAt)
+          );
+          sessionListError = "";
+        } catch (error) {
+          sessionListError = `Impossible de lire l’historique : ${error.message}`;
+        }
+        renderSessionOptions();
+      }
+
+      function saveSessionToHistory(key) {
+        try {
+          const stored = JSON.parse(localStorage.getItem(sessionHistoryStorageKey) || "[]");
+          if (!Array.isArray(stored)) throw new Error("Format d’historique de sessions invalide.");
+          const next = [
+            { key, lastUsedAt: Date.now() },
+            ...stored.filter((session) => session && session.key !== key)
+          ].slice(0, 50);
+          localStorage.setItem(sessionHistoryStorageKey, JSON.stringify(next));
+          availableSessions = next;
+          sessionListError = "";
+          renderSessionOptions();
+        } catch (error) {
+          sessionListError = `Impossible d’enregistrer l’historique : ${error.message}`;
+          if (sessionOptionsOpen) renderSessionOptions();
+        }
+      }
+
       function fit() {
         if (!document.getElementById("terminal").clientWidth) return;
         fitAddon.fit();
@@ -985,6 +1247,7 @@
           setStatus("Clé requise", "error");
           return false;
         }
+        hideSessionOptions();
         connectButton.disabled = true;
         setStatus("Démarrage...", "connecting");
         terminalTitle.textContent = `terminal — ${key}`;
@@ -1016,6 +1279,7 @@
             const result = await response.json().catch(() => ({}));
             throw new Error(result.error || `Erreur ${response.status}`);
           }
+          selectedSessionKey = key;
           const previousSocket = socket;
           socket = undefined;
           terminalReady = false;
@@ -1052,6 +1316,27 @@
                   fit();
                   term.focus();
                   settleTerminalReady();
+                }
+                if (message.type === "execution" && message.execution?.id === currentApiExecutionId) {
+                  const job = message.execution;
+                  const output = document.getElementById("api-output");
+                  if (output) {
+                    output.textContent = formatApiExecution(job);
+                    output.dataset.state =
+                      job.state === "failed" || (job.exitCode !== null && job.exitCode !== 0)
+                        ? "error"
+                        : job.state === "completed" ? "success" : "";
+                  }
+                  if (job.state !== "running") {
+                    document.getElementById("execute-api-command").disabled = false;
+                    setToolStatus(
+                      document.getElementById("api-status"),
+                      job.state === "failed"
+                        ? "L’exécution a échoué."
+                        : `Exécution terminée avec le code ${job.exitCode}.`,
+                      job.state === "failed" || job.exitCode !== 0 ? "error" : "success"
+                    );
+                  }
                 }
               } catch {
                 queueOutput(event.data);
@@ -1132,6 +1417,22 @@
       window.addEventListener("resize", fit);
       new ResizeObserver(fit).observe(document.querySelector(".terminal-wrap"));
       connectButton.addEventListener("click", connectSession);
+      keyInput.addEventListener("focus", () => {
+        showSessionOptions("");
+        keyInput.select();
+        loadAvailableSessions();
+      });
+      keyInput.addEventListener("input", () => {
+        showSessionOptions(keyInput.value);
+      });
+      keyInput.addEventListener("blur", () => {
+        setTimeout(() => {
+          if (!sessionPicker.contains(document.activeElement)) hideSessionOptions();
+        }, 140);
+      });
+      sessionOptionsList.addEventListener("mousedown", (event) => {
+        if (event.target.closest(".session-option")) event.preventDefault();
+      });
       document.getElementById("ssh-host").addEventListener("click", () => {
         if (socket?.readyState !== WebSocket.OPEN) {
           setStatus("Connecte le terminal avant SSH", "error");
@@ -1141,7 +1442,26 @@
         term.focus();
       });
       keyInput.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") connectSession();
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          if (!sessionOptionsOpen) {
+            showSessionOptions("");
+            loadAvailableSessions();
+          }
+          moveActiveSessionOption(event.key === "ArrowDown" ? 1 : -1);
+          event.preventDefault();
+        } else if (event.key === "Enter") {
+          if (sessionOptionsOpen && activeSessionOptionIndex >= 0) {
+            selectAvailableSession(visibleSessionOptions[activeSessionOptionIndex].key);
+            event.preventDefault();
+          } else {
+            hideSessionOptions();
+            connectSession();
+          }
+        } else if (event.key === "Escape" && sessionOptionsOpen) {
+          keyInput.value = selectedSessionKey;
+          hideSessionOptions();
+          event.preventDefault();
+        }
       });
       document.querySelectorAll("[data-open-feedback]").forEach((button) => button.addEventListener("click", () => {
         feedbackStatus.textContent = "";
@@ -1206,42 +1526,18 @@
 
       const toolsDialog = document.getElementById("tools-dialog");
       const openToolsButton = document.getElementById("open-tools");
-      const shortcutForm = document.getElementById("shortcut-form");
-      const shortcutRows = document.getElementById("shortcut-rows");
-      const shortcutSearch = document.getElementById("shortcut-search");
-      const shortcutStatus = document.getElementById("shortcut-status");
-      const shortcutsStorageKey = "webterminal.shortcuts.v1";
-      const shortcutPageSize = 6;
-      let shortcuts = [];
-      let shortcutPage = 1;
-      let editingShortcutId;
+      const apiDock = document.getElementById("api-dock");
+      const openApiButton = document.getElementById("open-api");
 
       function setToolStatus(element, message, state = "") {
         element.textContent = message;
         element.dataset.state = state;
       }
 
-      try {
-        const storedShortcuts = JSON.parse(localStorage.getItem(shortcutsStorageKey) || "[]");
-        if (!Array.isArray(storedShortcuts)) throw new Error("Format de raccourcis invalide.");
-        shortcuts = storedShortcuts.filter((item) =>
-          item &&
-          typeof item.id === "string" &&
-          typeof item.name === "string" &&
-          typeof item.command === "string"
-        );
-      } catch (error) {
-        setToolStatus(shortcutStatus, `Impossible de lire les raccourcis enregistrés : ${error.message}`, "error");
-      }
-
-      function persistShortcuts() {
-        try {
-          localStorage.setItem(shortcutsStorageKey, JSON.stringify(shortcuts));
-          return true;
-        } catch (error) {
-          setToolStatus(shortcutStatus, `Impossible d’enregistrer les raccourcis : ${error.message}`, "error");
-          return false;
-        }
+      function setApiDockOpen(open) {
+        apiDock.hidden = !open;
+        document.querySelector("main").classList.toggle("api-open", open);
+        openApiButton.setAttribute("aria-expanded", String(open));
       }
 
       function normalizeSearchText(value) {
@@ -1292,149 +1588,153 @@
         return distance <= Math.max(1, Math.floor(query.length / 4)) ? 40 - distance : -1;
       }
 
-      function shortcutSearchScore(shortcut, query) {
-        if (!query) return 0;
-        const fields = [shortcut.name, shortcut.command].map(normalizeSearchText);
-        const terms = normalizeSearchText(query).split(/\s+/).filter(Boolean);
-        let score = 0;
-        for (const term of terms) {
-          let best = -1;
-          for (const field of fields) {
-            const tokens = field.split(/[^a-z0-9._/-]+/).filter(Boolean).slice(0, 80);
-            for (const token of tokens) {
-              best = Math.max(best, fuzzyTokenScore(term, token));
-            }
-          }
-          if (best < 0) return -1;
-          score += best;
-        }
-        return score;
-      }
+      let currentApiExecutionId = "";
+      let generatedApiExecutionId = "";
+      let apiExecutionPollTimer;
+      let apiExecutionPollRunning = false;
 
-      function renderShortcuts() {
-        const matches = shortcuts
-          .map((item) => ({ item, score: shortcutSearchScore(item, shortcutSearch.value) }))
-          .filter(({ score }) => score >= 0)
-          .sort((left, right) => right.score - left.score || left.item.name.localeCompare(right.item.name));
-        const totalPages = Math.max(1, Math.ceil(matches.length / shortcutPageSize));
-        shortcutPage = Math.min(shortcutPage, totalPages);
-        const visible = matches.slice((shortcutPage - 1) * shortcutPageSize, shortcutPage * shortcutPageSize);
-        shortcutRows.replaceChildren();
-
-        if (!visible.length) {
-          const row = document.createElement("tr");
-          const cell = document.createElement("td");
-          cell.colSpan = 3;
-          cell.textContent = shortcuts.length ? "Aucun raccourci ne correspond à la recherche." : "Aucun raccourci. Ajoute ta première commande ci-dessus.";
-          row.append(cell);
-          shortcutRows.append(row);
-        } else {
-          for (const { item } of visible) {
-            const row = document.createElement("tr");
-            const nameCell = document.createElement("td");
-            nameCell.textContent = item.name;
-            const commandCell = document.createElement("td");
-            commandCell.className = "shortcut-command";
-            commandCell.textContent = item.command;
-            commandCell.title = item.command;
-            const actionsCell = document.createElement("td");
-            const actions = document.createElement("div");
-            actions.className = "shortcut-actions";
-            for (const [action, label] of [["run", "Exécuter"], ["edit", "Modifier"], ["delete", "Supprimer"]]) {
-              const button = document.createElement("button");
-              button.type = "button";
-              button.className = `tool-button${action === "delete" ? " danger" : ""}`;
-              button.dataset.action = action;
-              button.dataset.id = item.id;
-              button.textContent = label;
-              if (action === "run" && socket?.readyState !== WebSocket.OPEN) button.disabled = true;
-              actions.append(button);
-            }
-            actionsCell.append(actions);
-            row.append(nameCell, commandCell, actionsCell);
-            shortcutRows.append(row);
+      function formatApiExecution(job) {
+        const lines = [
+          `ID: ${job.id}`,
+          `État: ${job.state}`,
+          `Départ: ${job.startedAt}`,
+          job.completedAt ? `Fin: ${job.completedAt}` : "Fin: en cours",
+          `Code de sortie: ${job.exitCode ?? "en cours"}`,
+          "",
+          "$ " + job.command,
+          "",
+          job.output || "(aucune sortie)"
+        ];
+        if (Array.isArray(job.log) && job.log.length > 1) {
+          lines.push("", "Journal:");
+          for (const entry of job.log) {
+            lines.push(`[${entry.at}] ${entry.type}: ${entry.text}`);
           }
         }
-
-        document.getElementById("shortcut-count").textContent = `${matches.length} résultat${matches.length === 1 ? "" : "s"}`;
-        document.getElementById("shortcuts-page").textContent = `Page ${shortcutPage} / ${totalPages}`;
-        document.getElementById("shortcuts-previous").disabled = shortcutPage <= 1;
-        document.getElementById("shortcuts-next").disabled = shortcutPage >= totalPages;
+        return lines.join("\n");
       }
 
-      function resetShortcutForm() {
-        shortcutForm.reset();
-        editingShortcutId = undefined;
-        document.getElementById("save-shortcut").textContent = "Ajouter";
-        document.getElementById("cancel-shortcut").hidden = true;
+      async function readApiJson(response) {
+        const text = await response.text();
+        let result;
+        try {
+          result = JSON.parse(text);
+        } catch {
+          const detail = text.trim().slice(0, 200);
+          throw new Error(detail
+            ? `Réponse invalide du serveur (HTTP ${response.status}) : ${detail}`
+            : `Réponse vide du serveur (HTTP ${response.status}).`);
+        }
+        if (!result || typeof result !== "object" || Array.isArray(result)) {
+          throw new Error(`Format de réponse inattendu (HTTP ${response.status}).`);
+        }
+        if (!response.ok) throw new Error(result.error || `Erreur ${response.status}`);
+        return result;
       }
 
-      shortcutForm.addEventListener("submit", (event) => {
+      async function fetchApiExecution(id) {
+        if (!id) return null;
+        const sessionKey = keyInput.value.trim();
+        const response = await fetch(`/api/session/${encodeURIComponent(sessionKey)}/executions/${encodeURIComponent(id)}`);
+        return readApiJson(response);
+      }
+
+      async function refreshApiExecution() {
+        if (!currentApiExecutionId || apiExecutionPollRunning) return;
+        apiExecutionPollRunning = true;
+        try {
+          const job = await fetchApiExecution(currentApiExecutionId);
+          if (!job) return;
+          const output = document.getElementById("api-output");
+          output.textContent = formatApiExecution(job);
+          output.dataset.state = job.state === "failed" || (job.exitCode !== null && job.exitCode !== 0) ? "error" : job.state === "completed" ? "success" : "";
+          if (job.state !== "running") {
+            if (apiExecutionPollTimer) clearInterval(apiExecutionPollTimer);
+            apiExecutionPollTimer = undefined;
+            setToolStatus(
+              document.getElementById("api-status"),
+              job.state === "failed"
+                ? "L’exécution a échoué."
+                : `Exécution terminée avec le code ${job.exitCode}.`,
+              job.state === "failed" || job.exitCode !== 0 ? "error" : "success"
+            );
+            document.getElementById("execute-api-command").disabled = false;
+          }
+        } catch (error) {
+          setToolStatus(document.getElementById("api-status"), error.message, "error");
+        } finally {
+          apiExecutionPollRunning = false;
+        }
+      }
+
+      document.getElementById("api-command-form").addEventListener("submit", async (event) => {
         event.preventDefault();
-        const name = document.getElementById("shortcut-name").value.trim();
-        const command = document.getElementById("shortcut-command").value.trim();
-        if (!name || !command || /[\r\n]/.test(command)) {
-          setToolStatus(shortcutStatus, "Saisis un nom et une commande shell sur une seule ligne.", "error");
+        const sessionKey = keyInput.value.trim();
+        if (!sessionKey || socket?.readyState !== WebSocket.OPEN) {
+          setToolStatus(document.getElementById("api-status"), "Connecte le terminal avant d’exécuter une commande.", "error");
           return;
         }
-        if (!editingShortcutId && shortcuts.length >= 100) {
-          setToolStatus(shortcutStatus, "Limite de 100 raccourcis atteinte.", "error");
+        const idInput = document.getElementById("api-execution-id");
+        const enteredId = idInput.value.trim();
+        const id = !enteredId || enteredId === generatedApiExecutionId ? crypto.randomUUID() : enteredId;
+        const command = document.getElementById("api-command").value;
+        if (!command.trim()) {
+          setToolStatus(document.getElementById("api-status"), "Saisis une commande.", "error");
           return;
         }
-        if (editingShortcutId) {
-          shortcuts = shortcuts.map((item) => item.id === editingShortcutId ? { ...item, name, command } : item);
-          setToolStatus(shortcutStatus, "Raccourci mis à jour.", "success");
-        } else {
-          shortcuts.push({ id: crypto.randomUUID(), name, command });
-          setToolStatus(shortcutStatus, "Raccourci ajouté.", "success");
+        if (id !== enteredId) {
+          idInput.value = id;
+          generatedApiExecutionId = id;
         }
-        if (persistShortcuts()) {
-          resetShortcutForm();
-          shortcutPage = 1;
-          renderShortcuts();
+
+        const executeButton = document.getElementById("execute-api-command");
+        executeButton.disabled = true;
+        setToolStatus(document.getElementById("api-status"), "Envoi de la commande dans le terminal…");
+        try {
+          let result;
+          let recoveredResponse = false;
+          try {
+            const response = await fetch(`/api/session/${encodeURIComponent(sessionKey)}/execute`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id, command })
+            });
+            try {
+              result = await readApiJson(response);
+            } catch (error) {
+              if (!response.ok) throw error;
+              result = await fetchApiExecution(id);
+              recoveredResponse = true;
+            }
+          } catch (requestError) {
+            if (requestError instanceof TypeError) {
+              result = await fetchApiExecution(id);
+              recoveredResponse = true;
+            } else {
+              throw requestError;
+            }
+          }
+          currentApiExecutionId = result.id;
+          idInput.value = result.id;
+          document.getElementById("api-output").textContent = formatApiExecution(result);
+          if (recoveredResponse) {
+            setToolStatus(document.getElementById("api-status"), "Réponse récupérée depuis le journal de la session.", "success");
+          }
+          if (apiExecutionPollTimer) clearInterval(apiExecutionPollTimer);
+          apiExecutionPollTimer = setInterval(refreshApiExecution, 300);
+          await refreshApiExecution();
+        } catch (error) {
+          executeButton.disabled = false;
+          setToolStatus(document.getElementById("api-status"), error.message, "error");
         }
       });
 
-      document.getElementById("cancel-shortcut").addEventListener("click", resetShortcutForm);
-      shortcutRows.addEventListener("click", (event) => {
-        const button = event.target.closest("button[data-action]");
-        if (!button) return;
-        const item = shortcuts.find((shortcut) => shortcut.id === button.dataset.id);
-        if (!item) return;
-        if (button.dataset.action === "run") {
-          if (socket?.readyState !== WebSocket.OPEN) {
-            setToolStatus(shortcutStatus, "Connecte le terminal avant d’exécuter un raccourci.", "error");
-            return;
-          }
-          socket.send(new TextEncoder().encode(`${item.command}\r`));
-          term.focus();
-          setToolStatus(shortcutStatus, `Commande envoyée : ${item.name}`, "success");
-        } else if (button.dataset.action === "edit") {
-          editingShortcutId = item.id;
-          document.getElementById("shortcut-name").value = item.name;
-          document.getElementById("shortcut-command").value = item.command;
-          document.getElementById("save-shortcut").textContent = "Enregistrer";
-          document.getElementById("cancel-shortcut").hidden = false;
-          document.getElementById("shortcut-name").focus();
-        } else if (button.dataset.action === "delete") {
-          shortcuts = shortcuts.filter((shortcut) => shortcut.id !== item.id);
-          if (persistShortcuts()) {
-            setToolStatus(shortcutStatus, "Raccourci supprimé.", "success");
-            renderShortcuts();
-          }
+      document.getElementById("refresh-api-log").addEventListener("click", async () => {
+        if (!currentApiExecutionId) {
+          setToolStatus(document.getElementById("api-status"), "Aucune exécution à actualiser.", "error");
+          return;
         }
-      });
-      shortcutSearch.addEventListener("input", () => {
-        shortcutPage = 1;
-        renderShortcuts();
-      });
-      document.getElementById("shortcuts-previous").addEventListener("click", () => {
-        shortcutPage = Math.max(1, shortcutPage - 1);
-        renderShortcuts();
-      });
-      document.getElementById("shortcuts-next").addEventListener("click", () => {
-        shortcutPage += 1;
-        renderShortcuts();
+        await refreshApiExecution();
       });
 
       let agentStates = {};
@@ -1598,28 +1898,38 @@
       });
 
       function selectToolsTab(tabName) {
-        const shortcutsSelected = tabName === "shortcuts";
-        document.getElementById("shortcuts-tab").setAttribute("aria-selected", String(shortcutsSelected));
-        document.getElementById("agents-tab").setAttribute("aria-selected", String(!shortcutsSelected));
-        document.getElementById("shortcuts-panel").hidden = !shortcutsSelected;
-        document.getElementById("agents-panel").hidden = shortcutsSelected;
-        if (!shortcutsSelected) refreshAgentStatus();
+        const agentsSelected = tabName === "agents";
+        const apiSelected = tabName === "api";
+        document.getElementById("agents-tab").setAttribute("aria-selected", String(agentsSelected));
+        document.getElementById("api-tab").setAttribute("aria-selected", String(apiSelected));
+        if (apiSelected) {
+          setApiDockOpen(true);
+          toolsDialog.close();
+        }
+        if (agentsSelected) refreshAgentStatus();
       }
 
       openToolsButton.addEventListener("click", () => {
+        setApiDockOpen(false);
         openToolsButton.setAttribute("aria-expanded", "true");
         toolsDialog.showModal();
-        renderShortcuts();
-        selectToolsTab("shortcuts");
+        selectToolsTab("agents");
+      });
+      openApiButton.addEventListener("click", () => {
+        const open = apiDock.hidden;
+        setApiDockOpen(open);
+        if (open) document.getElementById("api-command").focus();
       });
       document.getElementById("close-tools").addEventListener("click", () => toolsDialog.close());
+      document.getElementById("close-api-dock").addEventListener("click", () => {
+        setApiDockOpen(false);
+      });
       toolsDialog.addEventListener("close", () => openToolsButton.setAttribute("aria-expanded", "false"));
       toolsDialog.addEventListener("click", (event) => {
         if (event.target === toolsDialog) toolsDialog.close();
       });
-      document.getElementById("shortcuts-tab").addEventListener("click", () => selectToolsTab("shortcuts"));
       document.getElementById("agents-tab").addEventListener("click", () => selectToolsTab("agents"));
-      renderShortcuts();
+      document.getElementById("api-tab").addEventListener("click", () => selectToolsTab("api"));
 
       requestAnimationFrame(() => {
         fit();

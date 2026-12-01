@@ -30,6 +30,8 @@ const feedbackUpload = multer({
 const MAX_DOCKER_FRAME_SIZE = 16 * 1024 * 1024;
 const MAX_COMMAND_OUTPUT = 512 * 1024;
 const aiInstallations = new Map();
+const terminalExecutions = new Map();
+const MAX_TERMINAL_EXECUTIONS = 50;
 const NODE_RUNTIME_SETUP = `set -e; node_major=$(node -p 'Number(process.versions.node.split(".")[0])' 2>/dev/null || echo 0); if [ "$node_major" -lt 20 ] || ! command -v npm >/dev/null 2>&1; then apt-get update && apt-get install -y ca-certificates curl gnupg && install -d -m 755 /etc/apt/keyrings && curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key -o /tmp/nodesource-repo.gpg.key && gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg /tmp/nodesource-repo.gpg.key && rm -f /tmp/nodesource-repo.gpg.key && printf '%s\\n' 'deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_22.x nodistro main' > /etc/apt/sources.list.d/nodesource.list && apt-get update && apt-get install -y nodejs; fi;`;
 const AI_CLI_INSTALLERS = Object.freeze({
   claude: {
@@ -156,6 +158,110 @@ async function runContainerCommand(container, command, onOutput) {
   return Buffer.concat(output).toString("utf8");
 }
 
+async function executeContainerCommand(container, command) {
+  const exec = await container.exec({
+    Cmd: ["sh", "-lc", command],
+    AttachStdout: true,
+    AttachStderr: true,
+    Tty: false,
+    Env: ["TERM=xterm-256color"]
+  });
+  const stream = await exec.start({ hijack: true, stdin: false });
+  const frameState = { buffer: Buffer.alloc(0) };
+  const output = [];
+  let outputBytes = 0;
+  for await (const chunk of stream) {
+    for (const frame of readDockerFrames(frameState, chunk)) {
+      if (outputBytes < MAX_COMMAND_OUTPUT) {
+        const captured = frame.subarray(0, MAX_COMMAND_OUTPUT - outputBytes);
+        output.push(captured);
+        outputBytes += captured.length;
+      }
+    }
+  }
+  if (frameState.buffer.length) throw new Error("Sortie Docker incomplète pendant l’exécution.");
+  const result = await exec.inspect();
+  return {
+    exitCode: Number.isInteger(result.ExitCode) ? result.ExitCode : 1,
+    output: Buffer.concat(output).toString("utf8").slice(0, MAX_COMMAND_OUTPUT)
+  };
+}
+
+async function executeTerminalCommand(container, id, command, job) {
+  const safeId = id.replace(/[^A-Za-z0-9_-]/g, "");
+  const scriptPath = `/tmp/webterminal-api-${safeId}.sh`;
+  const runnerPath = `/tmp/webterminal-api-run-${safeId}.sh`;
+  const outputPath = `/tmp/webterminal-api-output-${safeId}.txt`;
+  const statusPath = `/tmp/webterminal-api-status-${safeId}.txt`;
+  const encodedCommand = Buffer.from(command, "utf8").toString("base64");
+  const targetPane = (await runContainerCommand(
+    container,
+    "tmux display-message -p -t main '#{pane_id}'"
+  )).trim();
+  if (!/^%\d+$/.test(targetPane)) throw new Error("Impossible de trouver le panneau actif du terminal.");
+
+  const runnerScript = [
+    `cat -- '${scriptPath}'`,
+    `printf '\\n'`,
+    `script -q -e -c "bash '${scriptPath}'" '${outputPath}'`,
+    `__wt_status=$?`,
+    `printf '%s' "$__wt_status" > '${statusPath}'`,
+    `rm -f '${scriptPath}' '${runnerPath}'`
+  ].join("; ");
+  const encodedRunner = Buffer.from(runnerScript, "utf8").toString("base64");
+  await executeContainerCommand(
+    container,
+    `rm -f '${outputPath}' '${statusPath}' && printf '%s' '${encodedCommand}' | base64 -d > '${scriptPath}' && chmod 700 '${scriptPath}' && printf '%s' '${encodedRunner}' | base64 -d > '${runnerPath}' && chmod 700 '${runnerPath}'`
+  );
+  await runContainerCommand(
+    container,
+    `tmux send-keys -t '${targetPane}' -l 'bash ${runnerPath}'; tmux send-keys -t '${targetPane}' Enter`
+  );
+  broadcastExecutionStatus(job);
+
+  const deadline = Date.now() + 30000;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const statusResult = await executeContainerCommand(
+      container,
+      `if [ -f '${statusPath}' ]; then cat -- '${statusPath}'; else printf running; fi`
+    );
+    const exitCodeText = statusResult.output.trim();
+    if (exitCodeText !== "running") {
+      if (!/^(0|[1-9]\d{0,2})$/.test(exitCodeText) || Number(exitCodeText) > 255) {
+        throw new Error("Code de sortie invalide reçu pour la commande.");
+      }
+      const captured = await executeContainerCommand(container, `cat -- '${outputPath}'`);
+      const cleanup = await executeContainerCommand(
+        container,
+        `rm -f '${scriptPath}' '${runnerPath}' '${outputPath}' '${statusPath}'`
+      );
+      if (cleanup.exitCode !== 0) throw new Error("Impossible de nettoyer les fichiers temporaires de l’exécution.");
+      const outputLines = captured.output
+        .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "")
+        .replace(/\r\n?/g, "\n")
+        .split("\n");
+      if (outputLines[0]?.startsWith("Script started on ")) outputLines.shift();
+      while (outputLines.at(-1) === "") outputLines.pop();
+      if (outputLines.at(-1)?.startsWith("Script done on ")) outputLines.pop();
+      const output = outputLines.join("\n").trimEnd();
+      const completedAt = new Date().toISOString();
+      job.state = "completed";
+      job.exitCode = Number(exitCodeText);
+      job.output = output;
+      job.completedAt = completedAt;
+      job.log.push({
+        at: completedAt,
+        type: job.exitCode === 0 ? "stdout" : "stderr",
+        text: output
+      });
+      broadcastExecutionStatus(job);
+      return job;
+    }
+  }
+  throw new Error("La commande a été injectée dans tmux, mais aucune fin n’a été détectée après 30 secondes.");
+}
+
 async function ensureHostSshAccess(container) {
   let details = await container.inspect();
   if (details.NetworkSettings.Networks.none) {
@@ -235,6 +341,7 @@ async function withFeedbackStorageLock(action) {
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/vendor/xterm", express.static(path.join(__dirname, "node_modules/@xterm/xterm")));
 app.use("/vendor/fit-addon", express.static(path.join(__dirname, "node_modules/@xterm/addon-fit")));
+app.use(express.json({ limit: "128kb" }));
 
 app.post("/api/feedback", (req, res, next) => {
   feedbackUpload.single("screenshot")(req, res, (error) => {
@@ -359,6 +466,133 @@ app.post("/api/session/:key", async (req, res) => {
       res.status(500).json({ error: error.message });
     }
   }
+});
+
+app.post("/api/session/:key/execute", async (req, res) => {
+  const key = req.params.key.trim();
+  const container = sessions.get(key);
+  if (!container) {
+    res.status(404).json({ error: "Connecte d’abord la session terminal." });
+    return;
+  }
+
+  const command = typeof req.body?.command === "string" ? req.body.command : "";
+  if (!command.trim()) {
+    res.status(400).json({ error: "Le champ command est requis." });
+    return;
+  }
+  if (command.length > 65536) {
+    res.status(413).json({ error: "La commande dépasse la limite de 65536 caractères." });
+    return;
+  }
+
+  const requestedId = typeof req.body?.id === "string" ? req.body.id.trim() : "";
+  const id = requestedId
+    ? requestedId
+    : randomUUID();
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) {
+    res.status(400).json({ error: "Le champ id doit contenir 1 à 128 caractères alphanumériques, tirets ou underscores." });
+    return;
+  }
+
+  let executions = terminalExecutions.get(key);
+  if (!executions) {
+    executions = new Map();
+    terminalExecutions.set(key, executions);
+  }
+  const existing = executions.get(id);
+  if (existing?.state === "running") {
+    res.status(202).json(existing);
+    return;
+  }
+
+  const startedAt = new Date().toISOString();
+  const job = {
+    id,
+    key,
+    state: "running",
+    command,
+    exitCode: null,
+    output: "",
+    log: [{
+      at: startedAt,
+      type: "command",
+      text: command
+    }],
+    startedAt,
+    completedAt: null
+  };
+  executions.set(id, job);
+  while (executions.size > MAX_TERMINAL_EXECUTIONS) {
+    const oldestKey = executions.keys().next().value;
+    executions.delete(oldestKey);
+  }
+
+  res.status(202).json(job);
+  void executeTerminalCommand(container, id, command, job).catch((error) => {
+    const completedAt = new Date().toISOString();
+    job.state = "failed";
+    job.exitCode = 1;
+    job.output = error.message;
+    job.completedAt = completedAt;
+    job.log.push({
+      at: completedAt,
+      type: "stderr",
+      text: error.message
+    });
+    broadcastExecutionStatus(job);
+  });
+});
+
+app.get("/api/session/:key/executions", (req, res) => {
+  const key = req.params.key.trim();
+  if (!terminalExecutions.has(key)) {
+    res.json({ executions: [] });
+    return;
+  }
+  const executions = [...terminalExecutions.get(key).values()].sort((left, right) =>
+    right.startedAt.localeCompare(left.startedAt)
+  );
+  res.json({ executions });
+});
+
+app.get("/api/session/:key/executions/:id", (req, res) => {
+  const key = req.params.key.trim();
+  const id = req.params.id.trim();
+  const job = terminalExecutions.get(key)?.get(id);
+  if (!job) {
+    res.status(404).json({ error: "Exécution introuvable." });
+    return;
+  }
+  res.json(job);
+});
+
+app.get("/api/session/:key/executions/:id/events", (req, res) => {
+  const key = req.params.key.trim();
+  const id = req.params.id.trim();
+  const job = terminalExecutions.get(key)?.get(id);
+  if (!job) {
+    res.status(404).json({ error: "Exécution introuvable." });
+    return;
+  }
+
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders();
+  res.write(`event: execution\ndata: ${JSON.stringify(job)}\n\n`);
+
+  const interval = setInterval(() => {
+    const current = terminalExecutions.get(key)?.get(id);
+    if (!current) return;
+    res.write(`event: execution\ndata: ${JSON.stringify(current)}\n\n`);
+    if (current.state !== "running") {
+      res.write("event: done\ndata: {}\n\n");
+      clearInterval(interval);
+      res.end();
+    }
+  }, 300);
+  req.on("close", () => clearInterval(interval));
 });
 
 app.get("/api/session/:key/agents", async (req, res) => {
@@ -515,9 +749,22 @@ async function ensureImage() {
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: "/ws" });
 
+function broadcastExecutionStatus(job) {
+  if (!wss) return;
+  for (const client of wss.clients) {
+    if (
+      client.readyState === client.OPEN &&
+      client._webterminalSessionKey === job.key
+    ) {
+      client.send(JSON.stringify({ type: "execution", execution: job }));
+    }
+  }
+}
+
 wss.on("connection", async (socket, request) => {
   const connectionUrl = new URL(request.url, "http://localhost");
   const key = connectionUrl.searchParams.get("session");
+  socket._webterminalSessionKey = key;
   if (!key) {
     socket.close(1008, "Missing session");
     return;

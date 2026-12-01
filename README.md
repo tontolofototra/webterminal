@@ -1,4 +1,4 @@
-# Webterminal 1.0.1
+# Webterminal 1.1.0
 
 Webterminal fournit un terminal Ubuntu persistant dans le navigateur.
 L’interface utilise xterm.js et WebSocket ; le terminal et sa session Bash
@@ -8,21 +8,24 @@ tournent dans un conteneur Docker.
 
 ![Logo Webterminal](./assets/webterminal-logo.png)
 
-[Télécharger le logo PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.0.1/webterminal-logo.png)
+[Télécharger le logo PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.1.0/webterminal-logo.png)
 
 ## Miniature
 
 ![Miniature Webterminal](./assets/webterminal-producthunt.png)
 
-[Télécharger la miniature PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.0.1/webterminal-producthunt.png)
+[Télécharger la miniature PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.1.0/webterminal-producthunt.png)
 
 ## Fonctionnalités
 
 - Session Ubuntu isolée par clé et conservée dans un conteneur Docker.
 - Reconnexion au terminal `tmux` `main` après rechargement de la page ou
   redémarrage du serveur web.
-- Menu hamburger avec gestion paginée et recherche floue de raccourcis shell
-  personnalisés, enregistrés dans le navigateur.
+- Sélecteur de sessions avec recherche floue, navigation clavier et historique
+  local des 50 dernières clés utilisées dans ce navigateur.
+- Menu hamburger avec accès aux agents IA installables dans le conteneur.
+- API pour exécuter des commandes multilignes dans le terminal actif et suivre
+  leur sortie, leur état et leur code de retour.
 - Barre de touches rapides du terminal, défilable sur mobile et configurable :
   flèches, Ctrl, Alt, Tab, Entrée, touches de contrôle et presse-papiers.
 - Installation en un clic de Claude Code, OpenAI Codex, Gemini CLI et Mistral
@@ -61,26 +64,60 @@ La première initialisation construit l’image `webterminal-ubuntu:24.04`.
 L’interface ouvre par défaut la session nommée `demo` ; une autre clé peut
 être saisie dans le champ de session.
 
-## Raccourcis et outils IA
+## Outils IA et API terminal
 
-Ouvre le menu hamburger en haut à droite, puis :
+Utilise le bouton **API terminal** sous le terminal pour ouvrir directement le
+panneau d’exécution; l’onglet **API terminal** du menu hamburger mène au même
+panneau.
 
-- **Raccourcis** : ajoute, modifie, supprime et exécute tes commandes
-  personnalisées. La liste est recherchable (y compris avec une recherche
-  approximative), paginée et enregistrée dans le stockage local du navigateur.
-  Elle n’est pas partagée entre appareils ou navigateurs. Les commandes sont
-  exécutées dans le terminal de la session connectée.
 - **Agents IA** : vérifie si Claude Code, OpenAI Codex, Gemini CLI ou Mistral
   Vibe est présent dans le conteneur. Le bouton **Installer** ne lance
-l’installation que s’il manque. Gemini utilise le paquet npm officiel; Codex,
-Claude Code et Mistral Vibe utilisent leurs installateurs officiels.
+  l’installation que s’il manque. Gemini utilise le paquet npm officiel; Codex,
+  Claude Code et Mistral Vibe utilisent leurs installateurs officiels.
   Les CLI peuvent demander ensuite leur propre connexion, abonnement ou clé API;
   Webterminal ne collecte pas ces identifiants.
+- **API terminal** : exécute une commande JSON, éventuellement sur plusieurs
+  lignes, dans le conteneur Ubuntu de la session. Un champ `id` optionnel permet
+  de retrouver l’exécution; les appels sans identifiant en reçoivent un
+  automatiquement. La sortie de la commande, son état, son code de retour et son
+  journal sont disponibles dans l’interface et via les endpoints ci-dessous.
 
 Gemini nécessite Node.js 20 ou plus récent. Si nécessaire, son installation
 ajoute Node.js 22 depuis le dépôt NodeSource. Tous les outils
 installés et leurs fichiers restent dans le conteneur de la session; supprimer
 ce conteneur les supprime aussi.
+
+### API d’exécution
+
+Dans le panneau **API terminal**, saisis un identifiant facultatif et une commande
+multiligne, puis clique **Envoyer dans le terminal**. La commande et sa sortie
+s’affichent dans le terminal; le résultat complet reste aussi dans le panneau.
+Le même appel est disponible directement :
+
+```sh
+curl -X POST "http://localhost:3000/api/session/demo/execute" \
+  -H "Content-Type: application/json" \
+  -d '{"id":"verification-1","command":"printf \"Bonjour\\n\"\nuname -a"}'
+```
+
+L’appel retourne immédiatement `202` avec l’état `running`. Suivre le résultat :
+
+```sh
+curl "http://localhost:3000/api/session/demo/executions/verification-1"
+```
+
+La liste des exécutions conservées en mémoire est disponible avec
+`GET /api/session/demo/executions`. Elles permettent de consulter le champ
+`log`, la sortie `output`, l’état et le `exitCode`.
+
+Suivi en temps réel sans interrogation répétée :
+
+```sh
+curl -N "http://localhost:3000/api/session/demo/executions/verification-1/events"
+```
+
+Chaque connexion WebSocket du terminal reçoit aussi un message JSON
+`{ "type": "execution", "execution": ... }` pour la même clé de session.
 
 ## Connexion SSH à l’hôte Codespace
 
