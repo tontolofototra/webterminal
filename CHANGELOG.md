@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.3.0] - 2026-12-01
+
+### Ajouté
+
+- Bascule automatique du mode Docker au mode local lorsque Docker est
+  indisponible, avec sessions `tmux` et pont PTY Python.
+- Démarrage local forcé avec `WEBTERMINAL_MODE=local`; le serveur local reste
+  limité à `127.0.0.1` et vérifie l’hôte et l’origine des requêtes.
+- Mode natif autonome sans Docker via `npm run start:native`.
+
+### Modifié
+
+- Intégration de la lignée `v1.2.0` et du mode local dans `main`.
+- Masquage des outils réservés au conteneur lorsque le shell local est actif.
+
 ## [1.2.0] - 2026-12-01
 
 ### Ajouté

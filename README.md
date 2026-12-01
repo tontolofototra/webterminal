@@ -1,4 +1,4 @@
-# Webterminal 1.2.0
+# Webterminal 1.3.0
 
 Webterminal fournit un terminal dans le navigateur. `npm start` utilise Docker
 s’il est disponible et bascule en mode local si nécessaire. `npm run start:native`
@@ -8,13 +8,13 @@ lance séparément un shell natif. L’interface utilise xterm.js et WebSocket.
 
 ![Logo Webterminal](./assets/webterminal-logo.png)
 
-[Télécharger le logo PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.2.0/webterminal-logo.png)
+[Télécharger le logo PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.3.0/webterminal-logo.png)
 
 ## Miniature
 
 ![Miniature Webterminal](./assets/webterminal-producthunt.png)
 
-[Télécharger la miniature PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.2.0/webterminal-producthunt.png)
+[Télécharger la miniature PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.3.0/webterminal-producthunt.png)
 
 ## Fonctionnalités
 
