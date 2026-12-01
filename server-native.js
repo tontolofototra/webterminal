@@ -5,6 +5,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { registerExtensions } from "./lib/extensions.js";
 import { WebSocketServer, WebSocket } from "ws";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -168,6 +169,8 @@ app.post("/api/session/:key", (request, response) => {
   }
 });
 
+app.use(express.json({ limit: "128kb" }));
+await registerExtensions(app, express, { rootDir: __dirname });
 app.use(express.static(publicDir));
 app.use("/vendor/xterm", express.static(path.join(__dirname, "node_modules/@xterm/xterm")));
 app.use("/vendor/fit-addon", express.static(path.join(__dirname, "node_modules/@xterm/addon-fit")));

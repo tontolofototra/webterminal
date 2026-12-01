@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.4.0] - 2026-12-01
+
+### Ajouté
+
+- Système d’extensions locales avec permissions explicites pour les routes API,
+  les panneaux d’interface et les thèmes.
+- Panneau **Extensions** pour exécuter les actions déclarées et choisir un thème.
+- Exemple `hello-world`, désactivé par défaut.
+
+### Sécurité
+
+- Les extensions ne sont pas isolées : activer un module revient à approuver du
+  code Node.js exécuté avec les droits du serveur.
+- Les permissions sont accordées par l’administrateur et ne remplacent pas une
+  authentification des utilisateurs.
+
 ## [1.3.0] - 2026-12-01
 
 ### Ajouté

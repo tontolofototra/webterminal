@@ -6,6 +6,7 @@ import { appendFile, chmod, mkdir, readFile, readdir, stat, unlink, writeFile } 
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { registerExtensions } from "./lib/extensions.js";
 import multer from "multer";
 import tar from "tar-fs";
 import { WebSocketServer } from "ws";
@@ -368,6 +369,7 @@ app.use(express.static(path.join(__dirname, "public")));
 app.use("/vendor/xterm", express.static(path.join(__dirname, "node_modules/@xterm/xterm")));
 app.use("/vendor/fit-addon", express.static(path.join(__dirname, "node_modules/@xterm/addon-fit")));
 app.use(express.json({ limit: "128kb" }));
+await registerExtensions(app, express, { rootDir: __dirname });
 
 app.post("/api/feedback", (req, res, next) => {
   feedbackUpload.single("screenshot")(req, res, (error) => {

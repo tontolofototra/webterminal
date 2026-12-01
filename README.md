@@ -1,4 +1,4 @@
-# Webterminal 1.3.0
+# Webterminal 1.4.0
 
 Webterminal fournit un terminal dans le navigateur. `npm start` utilise Docker
 s’il est disponible et bascule en mode local si nécessaire. `npm run start:native`
@@ -8,13 +8,13 @@ lance séparément un shell natif. L’interface utilise xterm.js et WebSocket.
 
 ![Logo Webterminal](./assets/webterminal-logo.png)
 
-[Télécharger le logo PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.3.0/webterminal-logo.png)
+[Télécharger le logo PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.4.0/webterminal-logo.png)
 
 ## Miniature
 
 ![Miniature Webterminal](./assets/webterminal-producthunt.png)
 
-[Télécharger la miniature PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.3.0/webterminal-producthunt.png)
+[Télécharger la miniature PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.4.0/webterminal-producthunt.png)
 
 ## Fonctionnalités
 
@@ -37,6 +37,8 @@ lance séparément un shell natif. L’interface utilise xterm.js et WebSocket.
   terminal sélectionne automatiquement et auquel il se reconnecte, sans
   interrompre le shell actuel. Le bouton **Lancer** permet de le rouvrir.
 - Envoi d’un feedback avec une capture d’écran.
+- Extensions locales configurables pour ajouter des routes API, des panneaux
+  déclaratifs et des thèmes.
 - Dans Codespaces, bouton **SSH hôte** pour ouvrir un shell du compte
   `codespace` depuis le conteneur du terminal.
 - **Mode local automatique** : sans Docker, le shell de l’utilisateur est servi
@@ -250,6 +252,49 @@ curl -N "http://localhost:3000/api/session/demo/executions/verification-1/events
 
 Chaque connexion WebSocket du terminal reçoit aussi un message JSON
 `{ "type": "execution", "execution": ... }` pour la même clé de session.
+
+## Extensions
+
+Les extensions sont des modules JavaScript locaux placés dans `extensions/`.
+Elles sont désactivées par défaut. Pour activer l’exemple fourni, ajoute une
+entrée dans `webterminal.extensions.json`, puis redémarre le serveur :
+
+```json
+{
+  "extensions": [
+    {
+      "id": "hello-world",
+      "permissions": ["api:routes", "ui:panels", "ui:themes"]
+    }
+  ]
+}
+```
+
+Le panneau **Extensions** permet alors de choisir son thème et d’exécuter
+l’action déclarée. L’exemple répond aussi à
+`GET /api/extensions/hello-world/hello`.
+
+Chaque module exporte un `manifest` et une fonction `register({ express,
+registerRoute, permissions })`. `registerRoute(method, route, handler)` ajoute
+une route sous `/api/extensions/<id>/`; les routes utilisent des méthodes HTTP
+et chemins simples. Le manifeste peut déclarer des panneaux avec des actions
+vers ses routes et des thèmes dont les couleurs sont des valeurs hexadécimales.
+Les permissions disponibles sont `api:routes`, `ui:panels` et `ui:themes`.
+Une extension ne reçoit dans l’interface que les permissions accordées dans
+`webterminal.extensions.json`. Pour ajouter un module, crée
+`extensions/<id>.js` et donne explicitement ses permissions dans ce fichier.
+Pour utiliser un autre fichier de configuration, définis
+`WEBTERMINAL_EXTENSIONS_CONFIG` avant de démarrer le serveur.
+
+**Modèle de confiance :** les permissions contrôlent les fonctionnalités
+exposées par l’hôte Webterminal; elles ne constituent pas un bac à sable du
+code. Tout module activé est du code Node.js de confiance qui s’exécute dans le
+processus du serveur et peut accéder aux ressources du compte qui le lance.
+Webterminal n’a pas d’authentification utilisateur : les permissions sont
+accordées par l’administrateur et s’appliquent à tous les clients qui peuvent
+atteindre le serveur. N’active que des extensions de confiance et n’expose pas
+le serveur à un réseau public.
+
 ## Connexion SSH à l’hôte Codespace
 
 Le bouton **SSH hôte** utilise cette commande depuis le conteneur :

@@ -10,30 +10,33 @@
       :root {
         color-scheme: dark;
         font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        background: #090d14;
-        color: #eef2f8;
+        background: var(--wt-background, #090d14);
+        color: var(--wt-foreground, #eef2f8);
         font-synthesis: none;
         text-rendering: optimizeLegibility;
         -webkit-font-smoothing: antialiased;
-        --muted: #8c98aa;
-        --line: rgba(165, 181, 204, .13);
+        --muted: var(--wt-muted, #8c98aa);
+        --line: var(--wt-line, rgba(165, 181, 204, .13));
+        --accent: var(--wt-accent, #86efac);
       }
 
       * { box-sizing: border-box; }
       body { min-width: 320px; min-height: 100vh; margin: 0; overflow: hidden; }
       body[data-runtime="native"] #ssh-host,
       body[data-runtime="native"] #open-feedback,
-      body[data-runtime="native"] #open-tools,
       body[data-runtime="native"] #open-api,
       body[data-runtime="native"] #api-dock,
-      body[data-runtime="native"] #tools-dialog,
       body[data-runtime="native"] #feedback-dialog,
+      body[data-runtime="native"] #agents-tab,
+      body[data-runtime="native"] #api-tab,
+      body[data-runtime="native"] #agents-panel,
       body[data-runtime="native"] .feedback-action { display: none !important; }
       body[data-runtime="local"] #ssh-host,
-      body[data-runtime="local"] #open-tools,
       body[data-runtime="local"] #open-api,
       body[data-runtime="local"] #api-dock,
-      body[data-runtime="local"] #tools-dialog { display: none !important; }
+      body[data-runtime="local"] #agents-tab,
+      body[data-runtime="local"] #api-tab,
+      body[data-runtime="local"] #agents-panel { display: none !important; }
       button, input { font: inherit; }
       .topbar {
         position: fixed;
@@ -460,15 +463,16 @@
         color: #d7e0ec;
         cursor: pointer;
       }
-      .menu-trigger:hover { border-color: rgba(134, 239, 172, .45); color: #86efac; }
+      .menu-trigger:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); }
       .menu-trigger svg { width: 19px; height: 19px; }
       #tools-dialog { width: min(820px, calc(100vw - 24px)); }
       .tools-panel { max-height: calc(100dvh - 28px); overflow-y: auto; padding: 22px; }
       .tools-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
       .tools-title { margin: 0; font-size: 19px; letter-spacing: -.025em; }
       .tools-copy { margin: 7px 0 17px; color: var(--muted); font-size: 12px; line-height: 1.5; }
-      .tools-tabs { display: flex; gap: 8px; margin-bottom: 17px; border-bottom: 1px solid var(--line); }
+      .tools-tabs { display: flex; gap: 8px; margin-bottom: 17px; overflow-x: auto; border-bottom: 1px solid var(--line); }
       .tools-tab {
+        flex: none;
         min-height: 38px;
         padding: 0 12px;
         border: 0;
@@ -479,7 +483,16 @@
         font-size: 12px;
         font-weight: 650;
       }
-      .tools-tab[aria-selected="true"] { border-bottom-color: #86efac; color: #e8f4ec; }
+      .tools-tab[aria-selected="true"] { border-bottom-color: var(--accent); color: #e8f4ec; }
+      .extension-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+      .extension-card { min-width: 0; padding: 13px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255,255,255,.02); }
+      .extension-card h3 { margin: 0; font-size: 13px; }
+      .extension-card p { color: var(--muted); font-size: 11px; line-height: 1.5; }
+      .extension-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+      .extension-output { max-height: 140px; margin: 10px 0 0; overflow: auto; color: var(--muted); font-size: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .extension-theme { display: grid; gap: 7px; max-width: 320px; margin-bottom: 14px; color: #c7d1df; font-size: 11px; font-weight: 600; }
+      .extension-theme select { min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: #0c121c; color: #edf3fa; }
+      .extension-permissions { color: var(--muted); font-size: 10px; }
       .api-form { display: grid; gap: 10px; }
       .api-form-row { display: grid; grid-template-columns: 220px 1fr; gap: 10px; }
       .api-field { display: grid; gap: 6px; color: #c7d1df; font-size: 11px; font-weight: 600; }
@@ -780,13 +793,14 @@
         <div class="tools-heading">
           <div>
             <h2 class="tools-title" id="tools-title">Menu des outils</h2>
-            <p class="tools-copy">Outils IA disponibles pour cette session Ubuntu.</p>
+            <p class="tools-copy">Outils et extensions disponibles pour cette session.</p>
           </div>
           <button class="dialog-close" id="close-tools" type="button" aria-label="Fermer">×</button>
         </div>
         <nav class="tools-tabs" role="tablist" aria-label="Outils">
           <button class="tools-tab" id="agents-tab" type="button" role="tab" aria-selected="true" aria-controls="agents-panel">Agents IA</button>
           <button class="tools-tab" id="api-tab" type="button" role="tab" aria-selected="false" aria-controls="api-panel">API terminal</button>
+          <button class="tools-tab" id="extensions-tab" type="button" role="tab" aria-selected="false" aria-controls="extensions-panel">Extensions</button>
         </nav>
         <section id="agents-panel" role="tabpanel" aria-labelledby="agents-tab">
           <p class="tools-copy">L’installation se fait dans le conteneur Ubuntu. À la fin, l’agent s’ouvre dans un nouvel onglet du terminal sans remplacer le shell actuel. Tu pourras le relancer ici.</p>
@@ -809,6 +823,17 @@
               <div class="agent-actions"><button class="tool-button install-agent" type="button" data-agent="mistral" disabled>Vérifier</button><button class="tool-button launch-agent" type="button" data-agent="mistral" hidden>Lancer</button></div>
             </article>
           </div>
+        </section>
+        <section id="extensions-panel" role="tabpanel" aria-labelledby="extensions-tab" hidden>
+          <p class="tools-copy">Les extensions autorisées par l’administrateur peuvent ajouter des thèmes, des panneaux et des routes API.</p>
+          <label class="extension-theme" for="extension-theme-select">
+            Thème
+            <select id="extension-theme-select">
+              <option value="">Thème Webterminal</option>
+            </select>
+          </label>
+          <div class="tools-status" id="extensions-status" role="status" aria-live="polite"></div>
+          <div class="extension-grid" id="extensions-list"></div>
         </section>
       </div>
     </dialog>
@@ -1555,10 +1580,113 @@
       const openToolsButton = document.getElementById("open-tools");
       const apiDock = document.getElementById("api-dock");
       const openApiButton = document.getElementById("open-api");
+      const extensionThemeKey = "webterminal-extension-theme";
+      let extensionsLoaded = false;
 
       function setToolStatus(element, message, state = "") {
         element.textContent = message;
         element.dataset.state = state;
+      }
+
+      function applyExtensionTheme(extensions, themeKey) {
+        const theme = extensions
+          .flatMap((extension) => (extension.themes || []).map((item) => ({
+            ...item,
+            extensionId: extension.id
+          })))
+          .find((item) => `${item.extensionId}/${item.id}` === themeKey);
+        const properties = ["background", "foreground", "accent", "muted", "line"];
+        for (const property of properties) {
+          const value = theme?.colors?.[property];
+          if (value) {
+            document.documentElement.style.setProperty(`--wt-${property}`, value);
+          } else {
+            document.documentElement.style.removeProperty(`--wt-${property}`);
+          }
+        }
+      }
+
+      function renderExtensions(extensions) {
+        const themeSelect = document.getElementById("extension-theme-select");
+        const selectedTheme = localStorage.getItem(extensionThemeKey) || "";
+        themeSelect.replaceChildren(new Option("Thème Webterminal", ""));
+        const extensionList = document.getElementById("extensions-list");
+        extensionList.replaceChildren();
+
+        for (const extension of extensions) {
+          for (const theme of extension.themes || []) {
+            themeSelect.add(new Option(`${theme.name} — ${extension.name}`, `${extension.id}/${theme.id}`));
+          }
+          for (const panel of extension.panels || []) {
+            const card = document.createElement("article");
+            card.className = "extension-card";
+            const title = document.createElement("h3");
+            title.textContent = panel.title;
+            const description = document.createElement("p");
+            description.textContent = panel.description;
+            const actions = document.createElement("div");
+            actions.className = "extension-actions";
+            const output = document.createElement("pre");
+            output.className = "extension-output";
+            output.setAttribute("aria-live", "polite");
+
+            for (const action of panel.actions || []) {
+              const button = document.createElement("button");
+              button.className = "tool-button";
+              button.type = "button";
+              button.textContent = action.label;
+              button.addEventListener("click", async () => {
+                button.disabled = true;
+                output.textContent = "Chargement…";
+                try {
+                  const route = action.route.split("/").map(encodeURIComponent).join("/");
+                  const response = await fetch(`/api/extensions/${encodeURIComponent(extension.id)}/${route}`, {
+                    method: action.method
+                  });
+                  const result = await response.json();
+                  if (!response.ok) throw new Error(result.error || `Erreur ${response.status}`);
+                  output.textContent = JSON.stringify(result, null, 2);
+                } catch (error) {
+                  output.textContent = error.message;
+                } finally {
+                  button.disabled = false;
+                }
+              });
+              actions.append(button);
+            }
+
+            const permissions = document.createElement("div");
+            permissions.className = "extension-permissions";
+            permissions.textContent = `Permissions accordées : ${(extension.permissions || []).join(", ") || "aucune"}`;
+            card.append(title, description, actions, output, permissions);
+            extensionList.append(card);
+          }
+        }
+
+        themeSelect.value = [...themeSelect.options].some((option) => option.value === selectedTheme)
+          ? selectedTheme
+          : "";
+        localStorage.setItem(extensionThemeKey, themeSelect.value);
+        applyExtensionTheme(extensions, themeSelect.value);
+        setToolStatus(
+          document.getElementById("extensions-status"),
+          extensions.length ? `${extensions.length} extension(s) active(s).` : "Aucune extension activée."
+        );
+      }
+
+      async function loadExtensions() {
+        if (extensionsLoaded) return;
+        const statusElement = document.getElementById("extensions-status");
+        setToolStatus(statusElement, "Chargement des extensions…");
+        try {
+          const response = await fetch("/api/extensions");
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || `Erreur ${response.status}`);
+          renderExtensions(result.extensions);
+          extensionsLoaded = true;
+        } catch (error) {
+          setToolStatus(statusElement, error.message, "error");
+        }
       }
 
       function setApiDockOpen(open) {
@@ -1927,20 +2055,27 @@
       function selectToolsTab(tabName) {
         const agentsSelected = tabName === "agents";
         const apiSelected = tabName === "api";
+        const extensionsSelected = tabName === "extensions";
         document.getElementById("agents-tab").setAttribute("aria-selected", String(agentsSelected));
         document.getElementById("api-tab").setAttribute("aria-selected", String(apiSelected));
+        document.getElementById("extensions-tab").setAttribute("aria-selected", String(extensionsSelected));
+        document.getElementById("agents-panel").hidden = !agentsSelected;
+        document.getElementById("extensions-panel").hidden = !extensionsSelected;
         if (apiSelected) {
           setApiDockOpen(true);
           toolsDialog.close();
         }
         if (agentsSelected) refreshAgentStatus();
+        if (extensionsSelected) void loadExtensions();
       }
 
       openToolsButton.addEventListener("click", () => {
         setApiDockOpen(false);
         openToolsButton.setAttribute("aria-expanded", "true");
         toolsDialog.showModal();
-        selectToolsTab("agents");
+        const localRuntime = document.body.dataset.runtime === "native" ||
+          document.body.dataset.runtime === "local";
+        selectToolsTab(localRuntime ? "extensions" : "agents");
       });
       openApiButton.addEventListener("click", () => {
         const open = apiDock.hidden;
@@ -1957,6 +2092,15 @@
       });
       document.getElementById("agents-tab").addEventListener("click", () => selectToolsTab("agents"));
       document.getElementById("api-tab").addEventListener("click", () => selectToolsTab("api"));
+      document.getElementById("extensions-tab").addEventListener("click", () => selectToolsTab("extensions"));
+      document.getElementById("extension-theme-select").addEventListener("change", (event) => {
+        const value = event.currentTarget.value;
+        localStorage.setItem(extensionThemeKey, value);
+        fetch("/api/extensions")
+          .then((response) => response.json())
+          .then((result) => applyExtensionTheme(result.extensions || [], value))
+          .catch((error) => setToolStatus(document.getElementById("extensions-status"), error.message, "error"));
+      });
 
       requestAnimationFrame(() => {
         fit();
