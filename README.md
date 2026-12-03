@@ -1,4 +1,4 @@
-# Webterminal 1.5.1
+# Webterminal 1.5.2
 
 Webterminal fournit un terminal dans le navigateur. `npm start` utilise Docker
 s’il est disponible et bascule en mode local si nécessaire. `npm run start:native`
@@ -8,13 +8,13 @@ lance séparément un shell natif. L’interface utilise xterm.js et WebSocket.
 
 ![Logo Webterminal](./assets/webterminal-logo.png)
 
-[Télécharger le logo PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.5.1/webterminal-logo.png)
+[Télécharger le logo PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.5.2/webterminal-logo.png)
 
 ## Miniature
 
 ![Miniature Webterminal](./assets/webterminal-producthunt.png)
 
-[Télécharger la miniature PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.5.1/webterminal-producthunt.png)
+[Télécharger la miniature PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.5.2/webterminal-producthunt.png)
 
 ## Fonctionnalités
 
@@ -313,6 +313,26 @@ priorité.
 | `PLUGINTERMINALWS_INPUT_ID` | `wswebterminal` | Canal de commandes |
 | `PLUGINTERMINALWS_OUTPUT_ID` | `wswebterminal-output` | Canal de réponses |
 | `PLUGINTERMINALWS_AUTO_CONNECT` | `true` | `false` désactive la connexion automatique |
+
+### Accès depuis un autre appareil du réseau local
+
+Par défaut, WebSocketLinker écoute sur `127.0.0.1:8080` : il n’accepte alors
+que les connexions provenant du même ordinateur. Pour le joindre depuis un
+autre appareil, configure `HOST` dans le `.env` du relais avec l’adresse LAN
+du PC qui l’héberge, puis autorise son `PORT` sur le réseau local. Dans le
+`.env` de Webterminal, `WEBSOCKETLINKER_HOST` indique l’adresse à laquelle le
+plugin joint le relais; si le relais est sur le même PC que Webterminal, sa
+valeur locale par défaut convient.
+
+Ouvre aussi Webterminal depuis le nom ou l’adresse LAN de son PC. L’extension
+utilise alors cette origine pour proposer l’URL du relais au navigateur. Si le
+relais est sur un autre PC, configure `WEBSOCKETLINKER_PUBLIC_URL` avec son
+adresse LAN lorsque celle-ci diffère de l’URL utilisée par le plugin.
+
+Le mode Docker de Webterminal écoute sur les interfaces réseau; les modes local
+et natif sont limités à `127.0.0.1`. Le relais n’ayant pas d’authentification,
+réserve son accès au réseau de confiance. Une exposition sur Internet nécessite
+une protection réseau et TLS; une page en HTTPS doit utiliser `wss://`.
 
 Sans URL publique explicite, l’extension déduit le relais navigateur depuis
 l’origine de la requête et remplace son port par celui du relais. Sur un réseau

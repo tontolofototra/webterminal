@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.2] - 2026-12-03
+
+### Documentation
+
+- Clarification des adresses d’écoute par défaut, des prérequis d’accès LAN
+  et des précautions pour exposer le relais.
+
 ## [1.5.1] - 2026-12-03
 
 ### Corrigé
