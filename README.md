@@ -1,4 +1,4 @@
-# Webterminal 1.5.0
+# Webterminal 1.5.1
 
 Webterminal fournit un terminal dans le navigateur. `npm start` utilise Docker
 s’il est disponible et bascule en mode local si nécessaire. `npm run start:native`
@@ -8,13 +8,13 @@ lance séparément un shell natif. L’interface utilise xterm.js et WebSocket.
 
 ![Logo Webterminal](./assets/webterminal-logo.png)
 
-[Télécharger le logo PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.5.0/webterminal-logo.png)
+[Télécharger le logo PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.5.1/webterminal-logo.png)
 
 ## Miniature
 
 ![Miniature Webterminal](./assets/webterminal-producthunt.png)
 
-[Télécharger la miniature PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.5.0/webterminal-producthunt.png)
+[Télécharger la miniature PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.5.1/webterminal-producthunt.png)
 
 ## Fonctionnalités
 
@@ -315,9 +315,11 @@ priorité.
 | `PLUGINTERMINALWS_AUTO_CONNECT` | `true` | `false` désactive la connexion automatique |
 
 Sans URL publique explicite, l’extension déduit le relais navigateur depuis
-l’origine de la requête et remplace automatiquement le port Codespaces par le
-port du relais. Les URL complètes remplacent les valeurs assemblées à partir
-des variables de protocole, hôte et port.
+l’origine de la requête et remplace son port par celui du relais. Sur un réseau
+local, l’interface doit être ouverte avec le nom ou l’adresse LAN du serveur;
+si le relais tourne sur une autre machine, configure son hôte avec
+`WEBSOCKETLINKER_HOST` ou son URL complète. Les URL complètes remplacent les
+valeurs assemblées à partir des variables de protocole, hôte et port.
 
 **Modèle de confiance :** les permissions contrôlent les fonctionnalités
 exposées par l’hôte Webterminal; elles ne constituent pas un bac à sable du

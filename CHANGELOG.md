@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.1] - 2026-12-03
+
+### Corrigé
+
+- Suppression du traitement d’hôte spécifique à `app.github.dev`; l’adresse du
+  relais navigateur utilise désormais l’hôte de la requête et le port configuré,
+  quel que soit le nom d’hôte LAN.
+
 ## [1.5.0] - 2026-12-03
 
 ### Ajouté

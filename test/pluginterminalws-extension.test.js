@@ -7,7 +7,7 @@ import extension from "../extensions/pluginterminalws.js";
 import packagedExtension from "../pluginterminalws/extensions/pluginterminalws.js";
 import { PlugTerminalWS } from "../src/pluginterminalws.js";
 
-test("relay status derives the forwarded URL and test page channels from the request origin", async (t) => {
+test("relay status derives the LAN URL and test page channels from the request origin", async (t) => {
   const environmentKeys = [
     "WEBSOCKETLINKER_URL",
     "WEBSOCKETLINKER_HOST",
@@ -33,7 +33,7 @@ test("relay status derives the forwarded URL and test page channels from the req
   const request = {
     protocol: "https",
     get(name) {
-      return name === "origin" ? "https://glowing-succotash-4q9qqp5gwvqxc79vq-3000.app.github.dev" : undefined;
+      return name === "origin" ? "https://webterminal.lan:3000" : undefined;
     }
   };
 
@@ -54,13 +54,13 @@ test("relay status derives the forwarded URL and test page channels from the req
 
     const details = response.body;
     assert.equal(details.relayUrl, "ws://127.0.0.1:8080/ws");
-    assert.equal(details.browserRelayUrl, "wss://glowing-succotash-4q9qqp5gwvqxc79vq-8080.app.github.dev/ws");
+    assert.equal(details.browserRelayUrl, "wss://webterminal.lan:8080/ws");
     assert.equal(details.inputId, "wswebterminal");
     assert.equal(details.outputId, "wswebterminal-output");
     assert.equal(details.defaultTargetSessionKey, "demo");
     assert.equal(details.routingMode, "per-message");
     const testPageUrl = new URL(details.testPageUrl);
-    assert.equal(testPageUrl.origin, "https://glowing-succotash-4q9qqp5gwvqxc79vq-8080.app.github.dev");
+    assert.equal(testPageUrl.origin, "https://webterminal.lan:8080");
     assert.equal(testPageUrl.pathname, "/test.html");
     assert.equal(testPageUrl.searchParams.get("url"), details.browserRelayUrl);
     assert.equal(testPageUrl.searchParams.get("send"), details.inputId);

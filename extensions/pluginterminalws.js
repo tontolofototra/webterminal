@@ -50,14 +50,7 @@ function getConnectionDetails(request) {
   if (process.env.WEBSOCKETLINKER_PUBLIC_URL) {
     browserRelayAddress = new URL(process.env.WEBSOCKETLINKER_PUBLIC_URL);
   } else if (isLoopbackRelay) {
-    if (/-\d+\.app\.github\.dev$/.test(pageUrl.hostname)) {
-      pageUrl.hostname = pageUrl.hostname.replace(
-        /-\d+(?=\.app\.github\.dev$)/,
-        `-${browserRelayPort}`
-      );
-    } else {
-      pageUrl.port = browserRelayPort;
-    }
+    pageUrl.port = browserRelayPort;
     pageUrl.pathname = relayAddress.pathname || "/ws";
     pageUrl.search = relayAddress.search;
     pageUrl.hash = "";
@@ -144,7 +137,7 @@ export default {
   manifest: {
     id: "pluginterminalws",
     name: "PlugTerminal WS",
-    version: "1.1.0",
+    version: "1.1.1",
     description: "Relie automatiquement Webterminal au relais et route chaque commande vers sa session cible.",
     permissions: ["api:routes", "ui:panels"],
     panels: [{
