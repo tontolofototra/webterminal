@@ -1,3 +1,8 @@
 {
-  "extensions": []
+  "extensions": [
+    {
+      "id": "pluginterminalws",
+      "permissions": ["api:routes", "ui:panels"]
+    }
+  ]
 }

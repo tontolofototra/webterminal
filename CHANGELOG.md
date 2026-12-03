@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.5.0] - 2026-12-03
+
+### Ajouté
+
+- Connexion automatique au relais WebSocketLinker et routage des commandes
+  vers la session indiquée par `targetSessionKey`, indépendamment de la session
+  ouverte dans le navigateur.
+- Configuration des hôtes, ports, protocoles et URL publiques via variables
+  d’environnement ou fichier `.env`; les URL navigateur sont déduites de
+  l’origine et du port relayé lorsqu’aucune URL publique n’est fournie.
+- Page de test du relais préremplie avec l’URL, les canaux et la session cible.
+
+### Corrigé
+
+- Initialisation systématique du shell tmux `main` avant l’exécution d’une
+  commande distante.
+- Récupération signalée à l’utilisateur lorsqu’un ancien conteneur Docker ne
+  peut plus être repris.
+
 ## [1.4.0] - 2026-12-01
 
 ### Ajouté

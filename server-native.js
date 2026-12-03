@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import { readFile } from "node:fs/promises";
 import { spawn as spawnPty } from "node-pty";

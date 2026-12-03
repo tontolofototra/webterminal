@@ -222,6 +222,8 @@
       #status[data-state="connected"]::before { background: #70d898; box-shadow: 0 0 9px rgba(112,216,152,.55); }
       #status[data-state="error"] { color: #ff9a9a; }
       #status[data-state="error"]::before { background: #fb7171; }
+      #status[data-state="warning"] { color: #f0c674; }
+      #status[data-state="warning"]::before { background: #f0c674; }
       .terminal-wrap { min-height: 0; flex: 1; padding: 18px 20px 14px; }
       #terminal { width: 100%; height: 100%; }
       .xterm { height: 100%; }
@@ -490,6 +492,7 @@
       .extension-card p { color: var(--muted); font-size: 11px; line-height: 1.5; }
       .extension-actions { display: flex; flex-wrap: wrap; gap: 7px; }
       .extension-output { max-height: 140px; margin: 10px 0 0; overflow: auto; color: var(--muted); font-size: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .extension-link { display: inline-block; margin-top: 8px; color: var(--accent); font-size: 11px; }
       .extension-theme { display: grid; gap: 7px; max-width: 320px; margin-bottom: 14px; color: #c7d1df; font-size: 11px; font-weight: 600; }
       .extension-theme select { min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: #0c121c; color: #edf3fa; }
       .extension-permissions { color: var(--muted); font-size: 10px; }
@@ -1302,6 +1305,7 @@
         terminalTitle.textContent = `terminal — ${key}`;
         const encodedKey = encodeURIComponent(key);
         let currentSocket;
+        let recoveredSession = false;
         let resolveTerminalReady;
         let rejectTerminalReady;
         let readyTimeout;
@@ -1328,6 +1332,7 @@
           if (!response.ok) {
             throw new Error(result.error || `Erreur ${response.status}`);
           }
+          recoveredSession = result.recovered === true;
           if (result.mode === "local") {
             enableLocalRuntime("local");
           }
@@ -1367,6 +1372,9 @@
                 if (message.type === "ready") {
                   fit();
                   term.focus();
+                  if (recoveredSession) {
+                    setStatus("Nouveau terminal : l’ancien conteneur est irrécupérable (son état n’est plus disponible).", "warning");
+                  }
                   settleTerminalReady();
                 }
                 if (message.type === "execution" && message.execution?.id === currentApiExecutionId) {
@@ -1629,6 +1637,12 @@
             const output = document.createElement("pre");
             output.className = "extension-output";
             output.setAttribute("aria-live", "polite");
+            const testPageLink = document.createElement("a");
+            testPageLink.className = "extension-link";
+            testPageLink.textContent = "Ouvrir le test du relais";
+            testPageLink.target = "_blank";
+            testPageLink.rel = "noopener noreferrer";
+            testPageLink.hidden = true;
 
             for (const action of panel.actions || []) {
               const button = document.createElement("button");
@@ -1638,6 +1652,7 @@
               button.addEventListener("click", async () => {
                 button.disabled = true;
                 output.textContent = "Chargement…";
+                testPageLink.hidden = true;
                 try {
                   const route = action.route.split("/").map(encodeURIComponent).join("/");
                   const response = await fetch(`/api/extensions/${encodeURIComponent(extension.id)}/${route}`, {
@@ -1646,6 +1661,10 @@
                   const result = await response.json();
                   if (!response.ok) throw new Error(result.error || `Erreur ${response.status}`);
                   output.textContent = JSON.stringify(result, null, 2);
+                  if (typeof result.testPageUrl === "string") {
+                    testPageLink.href = result.testPageUrl;
+                    testPageLink.hidden = false;
+                  }
                 } catch (error) {
                   output.textContent = error.message;
                 } finally {
@@ -1658,7 +1677,7 @@
             const permissions = document.createElement("div");
             permissions.className = "extension-permissions";
             permissions.textContent = `Permissions accordées : ${(extension.permissions || []).join(", ") || "aucune"}`;
-            card.append(title, description, actions, output, permissions);
+            card.append(title, description, actions, output, testPageLink, permissions);
             extensionList.append(card);
           }
         }

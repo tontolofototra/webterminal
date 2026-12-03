@@ -1,4 +1,4 @@
-# Webterminal 1.4.0
+# Webterminal 1.5.0
 
 Webterminal fournit un terminal dans le navigateur. `npm start` utilise Docker
 s’il est disponible et bascule en mode local si nécessaire. `npm run start:native`
@@ -8,13 +8,13 @@ lance séparément un shell natif. L’interface utilise xterm.js et WebSocket.
 
 ![Logo Webterminal](./assets/webterminal-logo.png)
 
-[Télécharger le logo PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.4.0/webterminal-logo.png)
+[Télécharger le logo PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.5.0/webterminal-logo.png)
 
 ## Miniature
 
 ![Miniature Webterminal](./assets/webterminal-producthunt.png)
 
-[Télécharger la miniature PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.4.0/webterminal-producthunt.png)
+[Télécharger la miniature PNG](https://github.com/tontolofototra/webterminal/releases/download/v1.5.0/webterminal-producthunt.png)
 
 ## Fonctionnalités
 
@@ -285,6 +285,39 @@ Une extension ne reçoit dans l’interface que les permissions accordées dans
 `extensions/<id>.js` et donne explicitement ses permissions dans ce fichier.
 Pour utiliser un autre fichier de configuration, définis
 `WEBTERMINAL_EXTENSIONS_CONFIG` avant de démarrer le serveur.
+
+### Configuration du relais PlugTerminal WS
+
+L’extension `pluginterminalws` utilise une seule connexion WebSocketLinker; le
+canal `wswebterminal` est configurable, et chaque message choisit sa session
+avec `data.targetSessionKey`. Pour activer la configuration par fichier,
+copie `.env.example` en `.env`; `npm start` et `npm run start:native` chargent
+ce fichier. Les variables déjà présentes dans l’environnement gardent la
+priorité.
+
+| Variable | Valeur par défaut | Utilisation |
+|---|---|---|
+| `PORT` | `3000` | Port du serveur Webterminal principal |
+| `WEBTERMINAL_NATIVE_PORT` | `3001` | Port du serveur natif autonome |
+| `WEBTERMINAL_URL` | construite avec protocole, hôte et port ci-dessous | URL complète du serveur Webterminal; prioritaire |
+| `WEBTERMINAL_PROTOCOL` | `http` | Protocole utilisé si `WEBTERMINAL_URL` est absent |
+| `WEBTERMINAL_HOST` | `127.0.0.1` | Hôte utilisé si `WEBTERMINAL_URL` est absent |
+| `WEBTERMINAL_PORT` | `PORT`, sinon `3000` | Port utilisé si `WEBTERMINAL_URL` est absent |
+| `WEBSOCKETLINKER_URL` | construite avec protocole, hôte et port ci-dessous | URL interne complète du relais; prioritaire |
+| `WEBSOCKETLINKER_PROTOCOL` | `ws` | Protocole du relais (`ws` ou `wss`) |
+| `WEBSOCKETLINKER_HOST` | `127.0.0.1` | Hôte du relais pour la connexion interne |
+| `WEBSOCKETLINKER_PORT` | `8080` | Port du relais et port public dérivé par défaut |
+| `WEBSOCKETLINKER_PUBLIC_URL` | déduite de la requête et du port du relais | URL WebSocket publique facultative, utile derrière un proxy personnalisé |
+| `WEBSOCKETLINKER_TEST_URL` | page `/test.html` du relais public | URL complète facultative de la page de test |
+| `WEBTERMINAL_SESSION` | `demo` | Session préremplie dans la page de test; chaque commande peut en choisir une autre |
+| `PLUGINTERMINALWS_INPUT_ID` | `wswebterminal` | Canal de commandes |
+| `PLUGINTERMINALWS_OUTPUT_ID` | `wswebterminal-output` | Canal de réponses |
+| `PLUGINTERMINALWS_AUTO_CONNECT` | `true` | `false` désactive la connexion automatique |
+
+Sans URL publique explicite, l’extension déduit le relais navigateur depuis
+l’origine de la requête et remplace automatiquement le port Codespaces par le
+port du relais. Les URL complètes remplacent les valeurs assemblées à partir
+des variables de protocole, hôte et port.
 
 **Modèle de confiance :** les permissions contrôlent les fonctionnalités
 exposées par l’hôte Webterminal; elles ne constituent pas un bac à sable du

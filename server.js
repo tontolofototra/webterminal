@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { spawn } from "node:child_process";
 import express from "express";
 import Docker from "dockerode";
@@ -183,6 +184,13 @@ async function runContainerCommand(container, command, onOutput) {
     throw new Error(details || `Initialisation du terminal échouée (code ${result.ExitCode}).`);
   }
   return Buffer.concat(output).toString("utf8");
+}
+
+async function ensureContainerTerminal(container) {
+  await runContainerCommand(
+    container,
+    "set -e; printf '%s\\n' 'set -g status off' 'set-hook -g session-created \"set-option -g status off\"' 'set-hook -g client-attached \"set-option -g status off\"' >/root/.tmux.conf; printf '%s\\n' 'export PS1=\"\\\\[\\\\e[1;32m\\\\]\\\\u@\\\\h:\\\\w\\\\$\\\\[\\\\e[0m\\\\] \"' 'export TERM=xterm-256color' 'stty sane 2>/dev/null || true' >/root/.bashrc; if ! tmux -f /root/.tmux.conf has-session -t main 2>/dev/null; then tmux -f /root/.tmux.conf new-session -d -s main 'bash --login -i'; fi; tmux set-option -t main status off"
+  );
 }
 
 async function executeContainerCommand(container, command) {
@@ -486,6 +494,10 @@ async function detectMode() {
   }
 }
 
+function isUnrecoverableContainerError(error) {
+  return typeof error?.message === "string" && /unexpectedly nil/i.test(error.message);
+}
+
 app.post("/api/session/:key", async (req, res) => {
   const key = req.params.key.trim();
   if (!key || key.length > 128) {
@@ -505,17 +517,33 @@ app.post("/api/session/:key", async (req, res) => {
 
   try {
     let container = sessions.get(key);
+    let recovered = false;
     if (!container) {
       const containers = await docker.listContainers({
         all: true,
         filters: { label: [`webterminal.session=${key}`] }
       });
+      containers.sort((left, right) =>
+        Number(right.State === "running") - Number(left.State === "running") ||
+        right.Created - left.Created
+      );
 
       if (containers.length) {
         container = docker.getContainer(containers[0].Id);
-        if (containers[0].State !== "running") await container.start();
-        await ensureHostSshAccess(container);
-      } else {
+        if (containers[0].State !== "running") {
+          try {
+            await container.start();
+          } catch (error) {
+            if (!isUnrecoverableContainerError(error)) throw error;
+            console.warn(`Session ${key} container ${containers[0].Id} cannot be resumed: ${error.message}`);
+            container = undefined;
+            recovered = true;
+          }
+        }
+        if (container) await ensureHostSshAccess(container);
+      }
+
+      if (!container) {
         container = await docker.createContainer({
           Image: "webterminal-ubuntu:24.04",
           Cmd: ["tail", "-f", "/dev/null"],
@@ -540,7 +568,8 @@ app.post("/api/session/:key", async (req, res) => {
       sessions.set(key, container);
     }
 
-    res.json({ key, exists: true });
+    await ensureContainerTerminal(container);
+    res.json({ key, exists: true, ...(recovered ? { recovered: true } : {}) });
   } catch (error) {
     if (error.statusCode === 404) {
       res.status(503).json({ error: "Ubuntu image is not built" });
@@ -955,10 +984,7 @@ wss.on("connection", async (socket, request) => {
       return;
     }
 
-    await runContainerCommand(
-      container,
-      "set -e; printf '%s\\n' 'set -g status off' 'set-hook -g session-created \"set-option -g status off\"' 'set-hook -g client-attached \"set-option -g status off\"' >/root/.tmux.conf; printf '%s\\n' 'export PS1=\"\\\\[\\\\e[1;32m\\\\]\\\\u@\\\\h:\\\\w\\\\$\\\\[\\\\e[0m\\\\] \"' 'export TERM=xterm-256color' 'stty sane 2>/dev/null || true' >/root/.bashrc; if ! tmux -f /root/.tmux.conf has-session -t main 2>/dev/null; then tmux -f /root/.tmux.conf new-session -d -s main 'bash --login -i'; fi; tmux set-option -t main status off"
-    );
+    await ensureContainerTerminal(container);
 
     const exec = await container.exec({
       Cmd: ["tmux", "attach-session", "-d", "-t", "main"],
